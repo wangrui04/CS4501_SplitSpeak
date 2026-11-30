@@ -28,18 +28,6 @@ import {
 
 import './App.css';
 
-// Keep the selected group if it is still listed, else pick the first.
-function keepOrFirstGroupId(previous, availableGroups) {
-  if (
-    previous !== null &&
-    availableGroups.some((group) => group.id === previous)
-  ) {
-    return previous;
-  }
-
-  return availableGroups.length > 0 ? availableGroups[0].id : null;
-}
-
 export default function App() {
   const [currentUser, setCurrentUser] = useState(null);
   const [groups, setGroups] = useState([]);
@@ -72,9 +60,20 @@ export default function App() {
 
       setGroups(availableGroups);
 
-      setSelectedGroupId((previous) =>
-        keepOrFirstGroupId(previous, availableGroups)
-      );
+      setSelectedGroupId((previous) => {
+        if (
+          previous !== null &&
+          availableGroups.some(
+            (group) => group.id === previous
+          )
+        ) {
+          return previous;
+        }
+
+        return availableGroups.length > 0
+          ? availableGroups[0].id
+          : null;
+      });
     } catch (err) {
       setError(
         err.message ||
@@ -100,9 +99,20 @@ export default function App() {
 
             setGroups(availableGroups);
 
-            setSelectedGroupId((previous) =>
-              keepOrFirstGroupId(previous, availableGroups)
-            );
+            setSelectedGroupId((previous) => {
+              if (
+                previous !== null &&
+                availableGroups.some(
+                  (group) => group.id === previous
+                )
+              ) {
+                return previous;
+              }
+
+              return availableGroups.length > 0
+                ? availableGroups[0].id
+                : null;
+            });
           }
         } else if (!ignore) {
           setCurrentUser(null);
@@ -236,9 +246,6 @@ export default function App() {
   const closeReminders = useCallback(() => setIsRemindersOpen(false), []);
 
   const refreshExpenses = useCallback(async () => {
-    // Unreachable today: the details modal that calls this only renders
-    // while a group is selected. Kept as a guard.
-    /* v8 ignore next -- @preserve */
     if (!selectedGroupId) return;
 
     const [groupDetails, groupExpenses] = await Promise.all([
