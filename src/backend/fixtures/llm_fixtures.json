@@ -410,8 +410,7 @@
           "participants": {
             "mode": "all",
             "names": []
-          },
-          "priceEvidence": "96 total"
+          }
         }
       ],
       "charges": [],
@@ -478,8 +477,7 @@
             "names": [
               "Rui"
             ]
-          },
-          "priceEvidence": "ruis meal was 18"
+          }
         },
         {
           "name": "Sarah meal",
@@ -490,8 +488,7 @@
             "names": [
               "ME"
             ]
-          },
-          "priceEvidence": "mine was 24"
+          }
         },
         {
           "name": "Kayla meal",
@@ -502,8 +499,7 @@
             "names": [
               "Kayla"
             ]
-          },
-          "priceEvidence": "kaylas was 30"
+          }
         }
       ],
       "charges": [
@@ -511,15 +507,13 @@
           "kind": "tax",
           "amount": "6.00",
           "percent": null,
-          "method": "proportional",
-          "amountEvidence": "tax was $6"
+          "method": "proportional"
         },
         {
           "kind": "tip",
           "amount": "14.40",
           "percent": null,
-          "method": "proportional",
-          "amountEvidence": "tip was 14.40"
+          "method": "proportional"
         }
       ],
       "statedTotal": null,
@@ -588,8 +582,7 @@
               "ME",
               "Rui"
             ]
-          },
-          "priceEvidence": "nachos 18"
+          }
         },
         {
           "name": "Pizza",
@@ -601,8 +594,7 @@
               "Rui",
               "Kayla"
             ]
-          },
-          "priceEvidence": "pizza 36"
+          }
         },
         {
           "name": "Margarita",
@@ -613,8 +605,7 @@
             "names": [
               "Kayla"
             ]
-          },
-          "priceEvidence": "margs 12 each"
+          }
         }
       ],
       "charges": [
@@ -622,15 +613,13 @@
           "kind": "tax",
           "amount": "9.00",
           "percent": null,
-          "method": "proportional",
-          "amountEvidence": "tax 9"
+          "method": "proportional"
         },
         {
           "kind": "tip",
           "amount": "18.00",
           "percent": null,
-          "method": "proportional",
-          "amountEvidence": "tip 18"
+          "method": "proportional"
         }
       ],
       "statedTotal": null,
@@ -721,8 +710,7 @@
               "name": "Kayla",
               "weight": 1
             }
-          ],
-          "priceEvidence": "i paid 840 for the house"
+          ]
         },
         {
           "name": "Groceries",
@@ -732,9 +720,7 @@
             "mode": "all",
             "names": []
           },
-          "paidBy": "Rui",
-          "priceEvidence": "rui paid 120 groceries",
-          "payerEvidence": "rui paid 120 groceries"
+          "paidBy": "Rui"
         },
         {
           "name": "Transportation",
@@ -747,9 +733,7 @@
               "Kayla"
             ]
           },
-          "paidBy": "Kayla",
-          "priceEvidence": "kayla paid 90 for transportation",
-          "payerEvidence": "kayla paid 90 for transportation"
+          "paidBy": "Kayla"
         }
       ],
       "charges": [],
@@ -781,8 +765,7 @@
               "name": "Kayla",
               "weight": 2
             }
-          ],
-          "priceEvidence": "i paid 600 lodging"
+          ]
         },
         {
           "name": "Dinner",
@@ -792,9 +775,7 @@
             "mode": "all",
             "names": []
           },
-          "paidBy": "Rui",
-          "priceEvidence": "rui paid dinner 120",
-          "payerEvidence": "rui paid dinner 120"
+          "paidBy": "Rui"
         },
         {
           "name": "Taxi",
@@ -806,9 +787,7 @@
               "Rui"
             ]
           },
-          "paidBy": "Kayla",
-          "priceEvidence": "kayla paid 60 taxi",
-          "payerEvidence": "kayla paid 60 taxi"
+          "paidBy": "Kayla"
         }
       ],
       "charges": [],
@@ -916,8 +895,7 @@
           "refund": {
             "amount": "100.00",
             "recipient": "ME"
-          },
-          "priceEvidence": "i paid 600 lodging"
+          }
         },
         {
           "name": "Dinner",
@@ -940,9 +918,7 @@
               "name": "Rui",
               "weight": 2
             }
-          ],
-          "priceEvidence": "rui paid dinner 120",
-          "payerEvidence": "rui paid dinner 120"
+          ]
         },
         {
           "name": "Taxi",
@@ -954,9 +930,7 @@
               "Rui"
             ]
           },
-          "paidBy": "Kayla",
-          "priceEvidence": "kayla paid 60 taxi",
-          "payerEvidence": "kayla paid 60 taxi"
+          "paidBy": "Kayla"
         }
       ],
       "charges": [],
