@@ -23,3 +23,6 @@ scripts/mutation_results.json
 # Coverage testing
 src/frontend/coverage/
 .coverage
+
+# Vitest generated output
+src/frontend/.vitest/
