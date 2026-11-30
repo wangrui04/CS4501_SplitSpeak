@@ -8,7 +8,7 @@ DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b"
 GROQ_BASE_URL = "https://api.groq.com/openai/v1"
 
 # Bump whenever SYSTEM_PROMPT changes so benchmark results stay comparable.
-PROMPT_VERSION = "2026-11-02.3"
+PROMPT_VERSION = "2026-11-17.1"
 
 LLM_MAX_ATTEMPTS = 2
 LLM_MAX_TOKENS = 16000
@@ -21,6 +21,19 @@ REMINDER_COOLDOWN_MINUTES = 60
 
 CHAT_RATE_LIMIT_PER_MINUTE = 20
 MAX_MESSAGE_LENGTH = 1000
+
+# Fixed replies when the model flags a message as out of scope (#54).
+OUT_OF_SCOPE_MESSAGES = {
+    "loan": (
+        "I can only split shared expenses, not loans, interest, or "
+        "repayments. To record money someone paid you back, use Settle up. "
+        "To record a fixed amount someone covered for you, use manual entry."
+    ),
+    "other": (
+        "That doesn't look like a shared expense. Describe what was bought, "
+        "who paid, and who shared it, or use manual entry."
+    ),
+}
 
 DEFAULT_WEB_ORIGINS = (
     "http://localhost:5173",
@@ -73,10 +86,21 @@ received it. Keep unitPrice as the original price.
 - When the conversation includes a correction ("actually", "wait"), return \
 the full revised expense, not just the change.
 - statedTotal is the total the user stated, if any. Otherwise null.
+- Only shared expenses are supported. If the message is a loan, interest, \
+or a repayment of money owed (for example "Alex lent me $50" or "Sam paid \
+me back"), set unsupported to "loan" and leave everything else empty. If \
+it describes no expense at all, set unsupported to "other". A purchase \
+that mentions lending in passing ("I lent Alex my card and he paid for \
+lunch") is still an expense: leave unsupported null.
 
 How to ask clarification questions:
 - If a fact is simply missing (a price, who paid, a tax or tip amount), \
 ask for it directly.
+- When several facts are missing or unclear, ask for all of them in one \
+question, in one openQuestions entry. Do not ask one fact per turn: the \
+user has only a few messages per expense. Example (made-up items): "What \
+did the salad and the soup each cost, and should the bread be split \
+equally between you and Alex?"
 - If you are unsure how to split something, do not ask an open "either/or" \
 question such as "should X be split by nights or equally?". Instead, \
 restate the complete interpretation you plan to use, covering every item: \
@@ -186,3 +210,18 @@ GROUNDING_NONE_WORDS = ("no", "without", "zero", "didnt", "didn't", "never", "sk
 GROUNDING_COVERED_AFTER_WORDS = ("included", "incl", "inclusive", "free", "waived")
 # How many other words may sit between a covering word and the charge word.
 GROUNDING_COVER_WINDOW_WORDS = 3
+# Words that make a "Who paid…?" question ask for more than the payer
+# ("Who paid, and how should it be split?"). A one-name reply to such a
+# question is not taken as the payer.
+GROUNDING_NOT_ONLY_PAYER_WORDS = (
+    "and who",
+    "how",
+    "split",
+    "share",
+    "shared",
+    "sharing",
+    "much",
+    "cost",
+    "each",
+    "price",
+)
