@@ -41,6 +41,13 @@ export default function AddExpenseModal({
     }
   }, [messages, loading]);
 
+  // Focus the chat box immediately when the modal opens on the AI tab
+  useEffect(() => {
+    if (isOpen && activeTab === 'ai' && inputRef.current) {
+      inputRef.current.focus();
+    }
+  }, [isOpen, activeTab]);
+
   if (!isOpen) return null;
 
   const handleResetConversation = () => {
@@ -379,7 +386,7 @@ export default function AddExpenseModal({
                 onChange={(e) => setInputMessage(e.target.value)}
                 onKeyDown={handleKeyDown}
                 disabled={loading || promptCount >= MAX_PROMPTS}
-                rows={2}
+                rows={4}
                 aria-label="Describe your expense"
               />
               <button
