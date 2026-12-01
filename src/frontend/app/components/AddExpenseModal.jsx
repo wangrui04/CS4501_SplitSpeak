@@ -247,12 +247,12 @@ export default function AddExpenseModal({
                 className="example"
                 onClick={() =>
                   handleSendMessage(
-                    'I paid $36 for groceries, split between everyone except Rui.'
+                    'We went on a cabin trip with rui and kayla. i paid 600 for the cabin. me and rui stayed 3 nights and kayla stayed 2, so split it by how many nights each of us stayed. rui paid 120 for dinner, split that evenly between all 3 of us. kayla paid 60 for a taxi back to the cabin, just split that between me and kayla. all amounts are final, no extra tax or fees.'
                   )
                 }
                 disabled={loading || promptCount >= MAX_PROMPTS}
               >
-                Try groceries
+                Try Cabin Chaos
               </button>
               <button
                 type="button"
