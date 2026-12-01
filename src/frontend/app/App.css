@@ -1537,3 +1537,329 @@ h2.month {
   outline: 2px solid var(--teal);
   outline-offset: -2px;
 }
+
+/* =========================================
+   Mobile responsive layout
+   ========================================= */
+
+@media (max-width: 1100px) {
+  .layout {
+    grid-template-columns:
+      150px minmax(0, 1fr) 220px;
+    width: 100%;
+  }
+
+  .middle {
+    min-width: 0;
+  }
+
+  .panehead,
+  .actions {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 950px) {
+  .layout {
+    grid-template-columns: 150px minmax(0, 1fr);
+  }
+
+  .right {
+    display: block;
+    grid-column: 2;
+  }
+}
+
+@media (max-width: 650px) {
+  html,
+  body,
+  #root,
+  .app-container {
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+  }
+
+  /* Header */
+  .top {
+    height: auto;
+    min-height: 56px;
+    padding: 12px 14px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .brand {
+    font-size: 22px;
+  }
+
+  .header-user-section {
+    width: 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .header-buttons {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .header-btn {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
+  /* Main layout */
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    min-height: 0;
+  }
+
+  .middle,
+  aside.left,
+  .right {
+    width: 100%;
+    min-width: 0;
+    grid-column: 1;
+  }
+
+  /* Compact group navigation */
+  aside.left {
+    display: block;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  aside.left > .navitem,
+  aside.left > .hint,
+  aside.left > .side-title:nth-of-type(2),
+  aside.left > .side-title:nth-of-type(2) + div {
+    display: none;
+  }
+
+  aside.left .side-title {
+    margin: 0 0 6px;
+  }
+
+  aside.left nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  aside.left nav .group-btn {
+    width: auto;
+    max-width: 100%;
+    background: #f4f4f4;
+    border-radius: 6px;
+    overflow-wrap: anywhere;
+  }
+
+  aside.left nav .group-btn.active {
+    background: #d6eeeb;
+  }
+
+  /* Expense dashboard */
+  .middle {
+    min-height: 0;
+    border: none;
+    box-shadow: none;
+  }
+
+  .panehead {
+    padding: 14px 12px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .panehead h1 {
+    font-size: 21px;
+    overflow-wrap: anywhere;
+  }
+
+  .actions {
+    display: flex;
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .actions button {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 10px 8px;
+    font-size: 12px;
+    white-space: normal;
+  }
+
+  .sumstrip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    font-size: 11px;
+  }
+
+  .sumstrip b {
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+
+  /* Expense rows */
+  .expense-row {
+    gap: 8px;
+    padding: 12px 10px;
+  }
+
+  .exp-icon {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    font-size: 17px;
+  }
+
+  .exp-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .exp-name strong {
+    font-size: 13px;
+  }
+
+  .exp-name small {
+    font-size: 11px;
+  }
+
+  .paid,
+  .owes {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 10px;
+  }
+
+  .paid b,
+  .owes b {
+    font-size: 13px;
+  }
+
+  /* Balance panel */
+  .right {
+    display: block;
+    padding: 20px 14px;
+    border-top: 1px solid var(--line);
+  }
+
+  /* Modals */
+  .modalback {
+    padding: 8px;
+  }
+
+  .modal,
+  .name-picker-card.modal,
+  .expense-detail-modal {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    max-height: 92vh;
+    max-height: 92dvh;
+    overflow-y: auto;
+  }
+
+  .modalhead {
+    padding: 12px 14px;
+  }
+
+  .modalbody,
+  .expense-detail-body {
+    padding: 12px;
+    min-width: 0;
+  }
+
+  .mode button {
+    min-width: 0;
+    font-size: 13px;
+    padding: 10px 8px;
+  }
+
+  /* AI chat */
+  .ai-header-row {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .chat {
+    min-height: 150px;
+    max-height: 280px;
+    padding: 10px;
+  }
+
+  .bubble {
+    max-width: 92%;
+    padding: 8px 10px;
+    overflow-wrap: anywhere;
+  }
+
+  .sendrow textarea.field {
+    width: 0;
+    min-width: 0;
+    flex: 1;
+    font-size: 16px;
+  }
+
+  .sendrow button {
+    flex-shrink: 0;
+    padding: 0 12px;
+  }
+
+  /* Forms and previews */
+  .minirow,
+  .manualbuttons,
+  .preview-actions,
+  .prompt-limit-warning,
+  .chat-error {
+    flex-wrap: wrap;
+  }
+
+  .minirow > * {
+    min-width: 0;
+    flex: 1 1 100%;
+  }
+
+  .preview {
+    padding: 10px;
+    min-width: 0;
+  }
+
+  .itemline {
+    gap: 8px;
+    overflow-wrap: anywhere;
+  }
+
+  .field,
+  .settle-amount input {
+    font-size: 16px;
+    max-width: 100%;
+  }
+
+  .expense-edit-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Reminders */
+  .reminders-popover {
+    position: fixed;
+    top: 120px;
+    left: 10px;
+    right: 10px;
+    width: auto;
+    max-height: 70vh;
+    overflow-y: auto;
+  }
+
+  .reminders-popover::before {
+    display: none;
+  }
+}
