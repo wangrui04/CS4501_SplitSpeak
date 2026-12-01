@@ -62,6 +62,26 @@ describe('Reusable Components', () => {
     expect(screen.getByText(/ben/i)).toBeInTheDocument();
   });
 
+  it('Sidebar renders boxed grey Create a group button and calls onCreateGroup', () => {
+    const handleCreateGroup = vi.fn();
+
+    render(
+      <Sidebar
+        groups={[]}
+        selectedGroupId={null}
+        onSelectGroup={vi.fn()}
+        onCreateGroup={handleCreateGroup}
+        friends={[]}
+        currentUser="Sarah"
+      />
+    );
+
+    const createBtn = screen.getByRole('button', { name: /\+\s*create a group/i });
+    expect(createBtn).toHaveClass('group-btn', 'create-group-btn');
+    fireEvent.click(createBtn);
+    expect(handleCreateGroup).toHaveBeenCalledTimes(1);
+  });
+
   it('GroupView renders group header, sum strip, and empty state', () => {
     const group = { id: 1, name: 'Apartment 4B', members: ['Sarah', 'Kayla', 'Rui'] };
     const summary = { totalBalance: 3000, youOwe: 0, youAreOwed: 3000 };
