@@ -126,11 +126,10 @@ describe('ExpenseDetailsModal: viewing', () => {
     expect(within(pizza).getByText('Kayla')).toBeInTheDocument();
     expect(within(pizza).queryByText('Rui')).not.toBeInTheDocument();
 
-    const transfers = screen.getAllByText(/^Owes /);
-    expect(transfers.map((node) => node.textContent)).toEqual(['Owes Sarah', 'Owes Sarah']);
     // Equal debts are listed in roster order.
-    const debtors = [...document.querySelectorAll('.detail-transfer-text strong')];
-    expect(debtors.map((node) => node.textContent)).toEqual(['Kayla', 'Rui']);
+    const transferList = document.querySelector('.detail-transfers');
+    const transfers = within(transferList).getAllByText(/ owes /);
+    expect(transfers.map((node) => node.textContent)).toEqual(['Kayla owes Sarah', 'Rui owes Sarah']);
     expect(document.querySelector('.detail-avatar').textContent).toBe('K');
   });
 
@@ -196,6 +195,59 @@ describe('ExpenseDetailsModal: viewing', () => {
   });
 });
 
+// #44: the view (not edit) mode shows who paid, each share, and who owes whom.
+describe('ExpenseDetailsModal: view mode summary', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('shows who paid the expense', async () => {
+    await renderModal(legacy());
+
+    expect(screen.getByText('Paid by Sarah')).toBeInTheDocument();
+  });
+
+  it("lists each person's share with its amount", async () => {
+    await renderModal(legacy({
+      totalCents: 1000,
+      shares: [
+        { name: 'Sarah', cents: 334 },
+        { name: 'Kayla', cents: 333 },
+        { name: 'Rui', cents: 333 },
+      ],
+      payments: [{ name: 'Sarah', cents: 1000 }],
+    }));
+
+    const list = screen.getByRole('list', { name: "Each person's share" });
+    const rows = within(list).getAllByRole('listitem');
+    expect(rows.map((row) => row.textContent)).toEqual([
+      "Sarah's share$3.34",
+      "Kayla's share$3.33",
+      "Rui's share$3.33",
+    ]);
+  });
+
+  it('writes each transfer as one sentence beside its amount', async () => {
+    await renderModal(legacy());
+
+    const sentences = screen.getAllByText(/^\w+ owes Sarah$/);
+    expect(sentences.map((node) => node.textContent)).toEqual([
+      'Kayla owes Sarah',
+      'Rui owes Sarah',
+    ]);
+    const kayla = sentences[0].closest('.detail-transfer');
+    expect(within(kayla).getByText('$3.00')).toBeInTheDocument();
+  });
+
+  it('keeps the summary out of edit mode', async () => {
+    await renderModal(legacy());
+    edit();
+
+    expect(screen.queryByText('Paid by Sarah')).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: "Each person's share" })).not.toBeInTheDocument();
+  });
+});
+
 describe('ExpenseDetailsModal: editing', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -210,7 +262,8 @@ describe('ExpenseDetailsModal: editing', () => {
     fireEvent.change(screen.getByLabelText('Description'), { target: { value: 'Big groceries' } });
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Kayla' } });
     // Kayla now paid, so Sarah and Rui owe her.
-    expect(screen.getAllByText('Owes Kayla')).toHaveLength(2);
+    expect(screen.getAllByText(/ owes Kayla$/).map((node) => node.textContent))
+      .toEqual(['Sarah owes Kayla', 'Rui owes Kayla']);
 
     save();
 

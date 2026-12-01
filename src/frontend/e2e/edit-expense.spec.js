@@ -105,9 +105,10 @@ test('saved expense opens a detailed breakdown', async ({
     modal.getByText('Kayla owes Sarah')
   ).toBeVisible();
 
+  // The dialog has two Close buttons (header X and footer); either works.
   await modal.getByRole('button', {
     name: 'Close',
-  }).click();
+  }).first().click();
 
   await expect(modal).not.toBeVisible();
 });

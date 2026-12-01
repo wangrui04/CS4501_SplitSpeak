@@ -544,6 +544,15 @@ export default function ExpenseDetailsModal({
                   <span>Total expense</span>
                   <strong>{formatCents(expense.totalCents)}</strong>
                 </div>
+                <p className="expense-detail-payer">Paid by {expense.payer}</p>
+                <ul className="detail-shares" aria-label="Each person's share">
+                  {expense.shares.map((share) => (
+                    <li key={share.name}>
+                      <span>{share.name}'s share</span>
+                      <strong>{formatCents(share.cents)}</strong>
+                    </li>
+                  ))}
+                </ul>
               </>
             )}
 
@@ -685,8 +694,7 @@ export default function ExpenseDetailsModal({
                     <div className="detail-transfer" key={index}>
                       <Avatar name={transfer.from} />
                       <div className="detail-transfer-text">
-                        <strong>{transfer.from}</strong>
-                        <span>Owes {transfer.to}</span>
+                        <strong>{transfer.from} owes {transfer.to}</strong>
                       </div>
                       <strong className="detail-transfer-amount">
                         {formatCents(transfer.cents)}

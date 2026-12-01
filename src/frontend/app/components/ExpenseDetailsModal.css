@@ -121,6 +121,35 @@
   text-align: right;
 }
 
+/* Payer and per-person shares (view mode) */
+.expense-detail-payer {
+  margin: 10px 0 0;
+  color: #647e73;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.detail-shares {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.detail-shares li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #30423a;
+  font-size: 13px;
+}
+
+.detail-shares strong {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 /* ============================================
    SECTIONS
    ============================================ */
