@@ -113,6 +113,23 @@ aside.left {
   font-weight: bold;
 }
 
+.group-btn.create-group-btn {
+  margin-top: 6px;
+  background: #f3f4f6;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  color: #4b5563;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.group-btn.create-group-btn:hover {
+  background: #e5e7eb;
+  border-color: #9ca3af;
+  color: #1f2937;
+}
+
 .hint {
   color: #999;
   font-size: 12px;

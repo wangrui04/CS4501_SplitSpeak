@@ -72,13 +72,8 @@ export default function Sidebar({
 
       <button
         type="button"
-        className="group-btn"
+        className="group-btn create-group-btn"
         onClick={onCreateGroup}
-        style={{
-          color: '#16a88c',
-          fontWeight: 600,
-          cursor: 'pointer',
-        }}
       >
         + &nbsp; Create a group
       </button>
