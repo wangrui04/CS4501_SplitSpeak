@@ -142,7 +142,6 @@ export default function GroupView({
   onAddMember,
   onExpenseClick,
   onExpensesChanged,
-  onManageGroup,
 }) {
   if (!group) {
     return (
@@ -186,7 +185,6 @@ export default function GroupView({
             }}
           >
             {group.members?.length || 0} members
-            {onManageGroup && <button type="button" onClick={onManageGroup} aria-label="Group settings" style={{marginLeft:8, border:0, background:"transparent", color:"#138c76", cursor:"pointer", fontSize:13}}>⚙ Group settings</button>}
           </small>
         </div>
 
