@@ -226,6 +226,60 @@ describe('ALPHA-17: AddExpenseModal with AI Chat', () => {
     expect(chat).toHaveBeenCalledTimes(4);
   });
 
+  it('retains the conversation across seven actual turns and resets the counter on request', async () => {
+    let count = 0;
+    const chat = vi.spyOn(api, 'sendChatMessage').mockImplementation(async () => ({
+      type: 'question', question: 'Clarification ' + (++count) + '?',
+      conversationId: 88, promptCount: count, status: 'pending',
+    }));
+    render(<AddExpenseModal isOpen={true} onClose={vi.fn()} group={mockGroup} currentUser="Sarah" />);
+    const input = screen.getByLabelText('Describe your expense');
+    expect(screen.getByLabelText('Prompt count: 0 of 5')).toBeInTheDocument();
+    for (let turn = 1; turn <= 7; turn++) {
+      const message = 'Expense detail ' + turn;
+      fireEvent.change(input, { target: { value: message } });
+      fireEvent.click(screen.getByRole('button', { name: /send/i }));
+      await screen.findByText('Clarification ' + turn + '?');
+      expect(chat).toHaveBeenNthCalledWith(turn, {
+        groupId: 1, conversationId: turn === 1 ? null : 88, message,
+      });
+      expect(screen.getByLabelText('Prompt count: ' + turn + ' of 5')).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Reset conversation' }));
+    expect(screen.getByLabelText('Prompt count: 0 of 5')).toBeInTheDocument();
+    expect(screen.queryByText('Clarification 7?')).not.toBeInTheDocument();
+    count = 0;
+    fireEvent.change(input, { target: { value: 'A new expense' } });
+    fireEvent.click(screen.getByRole('button', { name: /send/i }));
+    await screen.findByText('Clarification 1?');
+    expect(chat).toHaveBeenLastCalledWith({
+      groupId: 1, conversationId: null, message: 'A new expense',
+    });
+  });
+
+  it('keeps the genuine unresolved fallback available after five prompts', async () => {
+    const chat = vi.spyOn(api, 'sendChatMessage').mockResolvedValueOnce({
+      type: 'question', question: 'More details?', conversationId: 88, promptCount: 5,
+    }).mockResolvedValueOnce({
+      type: 'unresolved', reason: 'Missing information cannot be resolved',
+      conversationId: 88, promptCount: 6, status: 'unsuccessful',
+    });
+    render(<AddExpenseModal isOpen={true} onClose={vi.fn()} group={mockGroup} currentUser="Sarah" />);
+    const input = screen.getByLabelText('Describe your expense');
+    fireEvent.change(input, { target: { value: 'Pizza night' } });
+    fireEvent.click(screen.getByRole('button', { name: /send/i }));
+    await screen.findByText('More details?');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    fireEvent.change(input, { target: { value: 'Still missing details' } });
+    fireEvent.click(screen.getByRole('button', { name: /send/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/switch to manual entry/i);
+    expect(screen.getByLabelText('Prompt count: 6 of 5')).toBeInTheDocument();
+    expect(chat).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to manual entry' }));
+    expect(screen.getByLabelText('Description')).toHaveValue('Pizza night');
+  });
+
   it('supports quick example buttons', async () => {
     const cabinChaosPrompt =
       'We went on a cabin trip with rui and kayla. i paid 600 for the cabin. me and rui stayed 3 nights and kayla stayed 2, so split it by how many nights each of us stayed. rui paid 120 for dinner, split that evenly between all 3 of us. kayla paid 60 for a taxi back to the cabin, just split that between me and kayla. all amounts are final, no extra tax or fees.';
