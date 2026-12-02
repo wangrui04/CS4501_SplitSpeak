@@ -33,7 +33,6 @@ from backend.config import (
     DEFAULT_LLM_MODEL,
     DEFAULT_WEB_ORIGINS,
     MAX_MESSAGE_LENGTH,
-    MAX_PROMPTS_PER_CONVERSATION,
 )
 from backend.security import (
     SECURITY_HEADERS,
@@ -447,35 +446,6 @@ def create_app(
             "user",
             message_text,
         )
-
-        if prompt_count > MAX_PROMPTS_PER_CONVERSATION:
-            reason = (
-                f"Prompt limit exceeded "
-                f"(maximum {MAX_PROMPTS_PER_CONVERSATION} prompts). "
-                "Please enter this expense manually."
-            )
-
-            add_conversation_message(
-                db,
-                conversation_id,
-                "assistant",
-                reason,
-            )
-
-            update_conversation(
-                db,
-                conversation_id,
-                {"status": "unsuccessful"},
-            )
-
-            return {
-                "type": "unresolved",
-                "reason": reason,
-                "conversationId": conversation_id,
-                "promptCount": prompt_count,
-                "status": "unsuccessful",
-                "fallback": "manual",
-            }
 
         full_messages = existing_messages + [
             {"role": "user", "content": message_text}
