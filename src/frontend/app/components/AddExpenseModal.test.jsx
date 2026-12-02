@@ -201,46 +201,32 @@ describe('ALPHA-17: AddExpenseModal with AI Chat', () => {
     expect(chatSpy).toHaveBeenCalledTimes(2);
   });
 
-  it('enforces maximum prompt limit and provides manual entry fallback', async () => {
-    vi.spyOn(api, 'sendChatMessage').mockResolvedValue({
-      type: 'unresolved',
-      reason: 'Prompt limit exceeded (maximum 5 prompts). Please enter this expense manually.',
-      conversationId: 88,
-      promptCount: 5,
-      status: 'unsuccessful',
-      fallback: 'manual',
-    });
-
-    render(
-      <AddExpenseModal
-        isOpen={true}
-        onClose={vi.fn()}
-        group={mockGroup}
-        currentUser="Sarah"
-      />
-    );
-
-    const input = screen.getByPlaceholderText(/e\.g\. kayla and i shared nachos/i);
+  it('keeps chat enabled and changes the counter at five and six prompts', async () => {
+    const chat = vi.spyOn(api, 'sendChatMessage')
+      .mockResolvedValueOnce({ type: 'question', question: 'More details?', conversationId: 88, promptCount: 4, status: 'pending' })
+      .mockResolvedValueOnce({ type: 'question', question: 'Anything else?', conversationId: 88, promptCount: 5, status: 'pending' })
+      .mockResolvedValueOnce({ type: 'question', question: 'Final detail?', conversationId: 88, promptCount: 6, status: 'pending' })
+      .mockResolvedValueOnce({ type: 'question', question: 'One more detail?', conversationId: 88, promptCount: 7, status: 'pending' });
+    render(<AddExpenseModal isOpen={true} onClose={vi.fn()} group={mockGroup} currentUser="Sarah" />);
+    const input = screen.getByLabelText('Describe your expense');
     const sendBtn = screen.getByRole('button', { name: /send/i });
-
-    fireEvent.change(input, { target: { value: 'Still trying to resolve...' } });
-    fireEvent.click(sendBtn);
-
-    await waitFor(() => {
-      expect(screen.getByText(/maximum prompt limit \(5\) reached/i)).toBeInTheDocument();
-    });
-
-    // Input is now disabled
-    expect(input).toBeDisabled();
-    expect(sendBtn).toBeDisabled();
-
-    // Click "Enter expense manually"
-    const fallbackBtn = screen.getAllByRole('button', { name: /enter expense manually|switch to manual entry/i })[0];
-    fireEvent.click(fallbackBtn);
-
-    // Switches to manual entry tab
-    expect(screen.getByRole('tab', { name: /manual entry/i })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByLabelText(/description/i)).toBeInTheDocument();
+    for (const [count, question] of [[4, 'More details?'], [5, 'Anything else?'], [6, 'Final detail?'], [7, 'One more detail?']]) {
+      fireEvent.change(input, { target: { value: 'Additional information ' + count } });
+      expect(sendBtn).not.toBeDisabled();
+      fireEvent.click(sendBtn);
+      await screen.findByText(question);
+      const counter = screen.getByLabelText('Prompt count: ' + count + ' of 5');
+      expect(counter).toHaveClass('prompt-counter');
+      if (count === 5) expect(counter).toHaveClass('prompt-counter--at-target');
+      else if (count > 5) expect(counter).toHaveClass('prompt-counter--over-target');
+      else {
+        expect(counter).not.toHaveClass('prompt-counter--at-target');
+        expect(counter).not.toHaveClass('prompt-counter--over-target');
+      }
+      expect(input).not.toBeDisabled();
+      expect(screen.queryByText(/maximum prompt limit/i)).not.toBeInTheDocument();
+    }
+    expect(chat).toHaveBeenCalledTimes(4);
   });
 
   it('supports quick example buttons', async () => {

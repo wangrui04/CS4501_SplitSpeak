@@ -97,7 +97,7 @@ describe('AddExpenseModal edge cases', () => {
     expect(screen.queryByTestId('itemized-preview')).not.toBeInTheDocument();
   });
 
-  it('offers manual entry from the prompt-limit warning, prefilled from the first message', async () => {
+  it('allows manual entry through its tab after reaching the prompt target', async () => {
     vi.spyOn(api, 'sendChatMessage').mockResolvedValue({
       type: 'question', question: 'Anything else?', conversationId: 5, promptCount: 5,
     });
@@ -106,10 +106,10 @@ describe('AddExpenseModal edge cases', () => {
     fireEvent.click(screen.getByRole('button', { name: /send/i }));
     await screen.findByText('Anything else?');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Enter expense manually' }));
+    fireEvent.click(screen.getByRole('tab', { name: /manual entry/i }));
 
     expect(screen.getByRole('tab', { name: /manual entry/i })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByLabelText('Description')).toHaveValue('Pizza night');
+    expect(screen.getByLabelText('Description')).toBeInTheDocument();
   });
 });
 

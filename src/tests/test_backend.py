@@ -479,17 +479,17 @@ def test_chat_conversational_correction(db):
         assert conv["finalPreview"]["totalCents"] == 4500
 
 
-def test_chat_exceeding_five_prompts_marked_unsuccessful(db):
+def test_chat_continues_beyond_five_prompt_target(db):
     # A different question each turn: the loop guard (#53) would stop a
-    # repeated one before the prompt limit is reached.
+    # repeated one before the prompt target is reached.
     questions = [
         {
             **make_scripted_expense(price=None),
             "openQuestions": [{"field": "x", "question": f"Question {turn}?"}],
         }
-        for turn in range(1, 6)
+        for turn in range(1, 7)
     ]
-    fake = FakeLlmClient(questions)
+    fake = FakeLlmClient(questions + [make_scripted_expense(price="30.00")])
     app = create_app(
         db=db,
         session_secret="test-secret-with-at-least-32-characters",
@@ -523,17 +523,21 @@ def test_chat_exceeding_five_prompts_marked_unsuccessful(db):
         assert resp6.status_code == 200
         data6 = resp6.json()
 
-        assert data6["type"] == "unresolved"
-        assert data6["status"] == "unsuccessful"
+        assert data6["type"] == "question"
+        assert data6["status"] == "pending"
         assert data6["promptCount"] == 6
-        assert data6["fallback"] == "manual"
-        assert "exceeded" in data6["reason"].lower()
-
+        resp7 = test_client.post(
+            "/api/chat",
+            json={"conversationId": conv_id, "message": "Prompt 7"},
+        )
+        assert resp7.status_code == 200
+        assert resp7.json()["type"] == "preview"
+        assert resp7.json()["promptCount"] == 7
+        assert test_client.post(f"/api/conversations/{conv_id}/confirm").status_code == 200
         conv = get_conversation(db, conv_id)
-        assert conv["status"] == "unsuccessful"
-        assert conv["promptCount"] == 6
-
-        assert len(fake.calls) == 5
+        assert conv["status"] == "confirmed"
+        assert conv["promptCount"] == 7
+        assert len(fake.calls) == 7
 
 
 def test_chat_unresolved_response_fallback(db):
