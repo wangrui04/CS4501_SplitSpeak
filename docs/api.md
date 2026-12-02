@@ -118,11 +118,10 @@ Response `type` is one of:
 - `unresolved`: `{ reason, fallback: "manual" }`. The UI offers manual entry.
 - `error`: `{ message }`.
 
-All responses include `conversationId`, `promptCount`, and `status`. Limits:
+All responses include `conversationId`, `promptCount`, and `status`. Five prompts is a benchmark target, not a conversation limit. The prompt counter continues to increase beyond five. Limits:
 
 | Limit | Response |
 | --- | --- |
-| More than 5 prompts in a conversation | `unresolved` |
 | More than 20 messages per minute per user | `429` |
 | Message longer than 1000 characters (after control characters are stripped) | `400` |
 | Message to a confirmed or unsuccessful conversation | `409` |

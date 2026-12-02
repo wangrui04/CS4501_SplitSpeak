@@ -3,7 +3,7 @@ import { sendChatMessage } from '../api';
 import ItemizedPreview from './ItemizedPreview';
 import ManualEntryForm from './ManualEntryForm';
 
-const MAX_PROMPTS = 5;
+const PROMPT_TARGET = 5;
 
 export default function AddExpenseModal({
   isOpen,
@@ -63,7 +63,7 @@ export default function AddExpenseModal({
 
   const handleSendMessage = async (textToSend) => {
     const text = (textToSend || inputMessage).trim();
-    if (!text || loading || promptCount >= MAX_PROMPTS) return;
+    if (!text || loading) return;
 
     setError(null);
     setInputMessage('');
@@ -222,9 +222,9 @@ export default function AddExpenseModal({
               </div>
               <div
                 className="prompt-counter"
-                aria-label={`Prompt count: ${promptCount} of ${MAX_PROMPTS}`}
+                aria-label={`Prompt count: ${promptCount} of ${PROMPT_TARGET}`}
               >
-                Prompts: <b>{promptCount}</b> / {MAX_PROMPTS}
+                Prompts: <b>{promptCount}</b> / {PROMPT_TARGET}
               </div>
             </div>
 
@@ -238,7 +238,7 @@ export default function AddExpenseModal({
                     'Kayla and I shared the nachos, and everyone but Rui got a margarita. I paid.'
                   )
                 }
-                disabled={loading || promptCount >= MAX_PROMPTS}
+                disabled={loading}
               >
                 Try restaurant split
               </button>
@@ -250,7 +250,7 @@ export default function AddExpenseModal({
                     'We went on a cabin trip with rui and kayla. i paid 600 for the cabin. me and rui stayed 3 nights and kayla stayed 2, so split it by how many nights each of us stayed. rui paid 120 for dinner, split that evenly between all 3 of us. kayla paid 60 for a taxi back to the cabin, just split that between me and kayla. all amounts are final, no extra tax or fees.'
                   )
                 }
-                disabled={loading || promptCount >= MAX_PROMPTS}
+                disabled={loading}
               >
                 Try Cabin Chaos
               </button>
@@ -355,37 +355,17 @@ export default function AddExpenseModal({
               </div>
             )}
 
-            {/* Prompt Limit Warning */}
-            {promptCount >= MAX_PROMPTS && (
-              <div className="prompt-limit-warning" role="alert">
-                <span>
-                  Maximum prompt limit ({MAX_PROMPTS}) reached for this conversation.
-                </span>
-                <button
-                  type="button"
-                  className="primary btn-switch-manual"
-                  onClick={() => switchToManual(firstUserMessage)}
-                >
-                  Enter expense manually
-                </button>
-              </div>
-            )}
-
             {/* Chat Input Field */}
             <div className="sendrow">
               <textarea
                 ref={inputRef}
                 className="field"
                 id="msg"
-                placeholder={
-                  promptCount >= MAX_PROMPTS
-                    ? 'Prompt limit reached. Switch to manual entry.'
-                    : 'e.g. Kayla and I shared nachos; everyone but Rui had margaritas…'
-                }
+                placeholder="e.g. Kayla and I shared nachos; everyone but Rui had margaritas…"
                 value={inputMessage}
                 onChange={(e) => setInputMessage(e.target.value)}
                 onKeyDown={handleKeyDown}
-                disabled={loading || promptCount >= MAX_PROMPTS}
+                disabled={loading}
                 rows={4}
                 aria-label="Describe your expense"
               />
@@ -394,7 +374,7 @@ export default function AddExpenseModal({
                 className="primary"
                 id="send"
                 onClick={() => handleSendMessage()}
-                disabled={loading || !inputMessage.trim() || promptCount >= MAX_PROMPTS}
+                disabled={loading || !inputMessage.trim()}
               >
                 Send ➜
               </button>
