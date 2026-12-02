@@ -413,13 +413,13 @@ export default function App() {
               }
               onSettleUp={() => setIsSettleUpOpen(true)}
               onExpensesChanged={refreshExpenses}
-              onManageGroup={() => setGroupModalMode('manage')}
               onExpenseClick={(expense) =>
                 setSelectedExpenseId(expense.id)
               }
             />
 
             <RightSidebar
+              onManageGroup={activeGroup ? () => setGroupModalMode('manage') : undefined}
               settlements={
                 details?.id === selectedGroupId &&
                 settlements.groupId === selectedGroupId
