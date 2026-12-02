@@ -204,3 +204,14 @@ export async function restoreExpense(groupId, expenseId) {
 export async function fetchDeletedExpenses(groupId) {
   return request(`/api/groups/${groupId}/deleted-expenses`);
 }
+
+
+export async function removeGroupMember(groupId, name) {
+  return request(`/api/groups/${groupId}/members/${encodeURIComponent(name)}`, { method: 'DELETE' });
+}
+export async function leaveGroup(groupId) {
+  return request(`/api/groups/${groupId}/leave`, { method: 'POST' });
+}
+export async function deleteGroup(groupId) {
+  return request(`/api/groups/${groupId}`, { method: 'DELETE' });
+}
