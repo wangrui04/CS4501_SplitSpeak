@@ -437,14 +437,21 @@ export default function App() {
           </div>
 
           {deletedNotice && deletedNotice.groupId === selectedGroupId && deletedNotice.user === currentUser && (
-            <div role="status" style={{ position: 'fixed', bottom: 20, right: 20, zIndex: 1000, background: '#fff', border: '1px solid #aaa', padding: 16, borderRadius: 8 }}>
-              Expense deleted. <button type="button" disabled={undoBusy} onClick={async () => {
-                setUndoBusy(true);
-                try { await restoreExpense(deletedNotice.groupId, deletedNotice.expense.id); setDeletedNotice(null); await refreshExpenses(); }
-                catch (err) { setUndoError(err.message); }
-                finally { setUndoBusy(false); }
-              }}>Undo</button> <button type="button" onClick={() => setDeletedNotice(null)}>Dismiss</button>
-              {undoError && <p role="alert">{undoError}</p>}
+            <div role="status" style={{ position:'fixed', bottom:20, right:20, zIndex:1000, background:'#fff', border:'1px solid #cce8df', borderLeft:'4px solid #1db99b', padding:'14px 16px', borderRadius:10, boxShadow:'0 6px 24px rgba(30,70,60,0.14)', maxWidth:'calc(100vw - 40px)', boxSizing:'border-box' }}>
+              <div style={{display:'flex', alignItems:'center', gap:12, flexWrap:'wrap'}}>
+                <span style={{display:'flex', alignItems:'center', gap:8, color:'#34413e', fontWeight:600}}>
+                  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#139a7c" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
+                  Expense deleted.
+                </span>
+                <button type="button" className="teal" disabled={undoBusy} style={{padding:'7px 13px', borderRadius:5, fontWeight:600}} onClick={async () => {
+                  setUndoBusy(true);
+                  try { await restoreExpense(deletedNotice.groupId, deletedNotice.expense.id); setDeletedNotice(null); await refreshExpenses(); }
+                  catch (err) { setUndoError(err.message); }
+                  finally { setUndoBusy(false); }
+                }}>{undoBusy ? 'Restoring...' : 'Undo'}</button>
+                <button type="button" disabled={undoBusy} onClick={() => setDeletedNotice(null)} style={{padding:'7px 12px', border:'1px solid #d5dedb', background:'#fff', color:'#647e73', borderRadius:5, fontWeight:600, cursor:undoBusy?'default':'pointer'}}>Dismiss</button>
+              </div>
+              {undoError && <p role="alert" style={{color:'#b91c1c', margin:'10px 0 0', fontSize:13}}>{undoError}</p>}
             </div>
           )}
           {isAddExpenseOpen && (
