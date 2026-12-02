@@ -10,9 +10,16 @@ const STATUS_CLASS = {
 };
 
 // balances come from GET /api/groups/:id, relative to the signed-in user.
-export default function RightSidebar({ balances = [], settlements }) {
+export default function RightSidebar({ balances = [], settlements, onManageGroup }) {
   return (
     <aside className="right" aria-label="Group balances">
+      {onManageGroup && (
+        <button type="button" className="teal" onClick={onManageGroup}
+          style={{width:'100%', display:'flex', alignItems:'center', justifyContent:'center', gap:8, marginBottom:20, padding:'12px 16px'}}>
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9 7 7m10 10 2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/><circle cx="12" cy="12" r="7"/></svg>
+          Group settings
+        </button>
+      )}
       <h3>Group balances</h3>
       <div id="sideBalances">
         {balances.length === 0 ? (
