@@ -10,6 +10,8 @@ from backend.repository import (
     list_expenses,
     edit_expense,
     set_expense_deleted,
+    remove_group_member,
+    archive_group,
 )
 
 
@@ -95,8 +97,8 @@ def create_group(db, name, members):
     try:
         with db:
             cursor = db.execute(
-                "INSERT INTO groups (name) VALUES (?)",
-                (name,),
+                "INSERT INTO groups (name, owner_name) VALUES (?, ?)",
+                (name, cleaned[0]),
             )
 
             group_id = cursor.lastrowid
@@ -145,11 +147,12 @@ def add_member(db, group_id, name):
                 INSERT INTO group_members
                 (group_id, name, position)
                 VALUES (?, ?, ?)
+                ON CONFLICT(group_id, name) DO UPDATE SET removed_at=NULL, position=excluded.position
                 """,
                 (
                     group_id,
                     member,
-                    len(group["members"]),
+                    db.execute("SELECT COALESCE(MAX(position), -1)+1 AS next FROM group_members WHERE group_id=?", (group_id,)).fetchone()["next"],
                 ),
             )
 
@@ -377,3 +380,32 @@ def delete_expense_endpoint(group_id: int, expense_id: int, request: Request):
 @router.post("/api/groups/{group_id}/expenses/{expense_id}/restore")
 def restore_expense_endpoint(group_id: int, expense_id: int, request: Request):
     return change_expense_visibility(group_id, expense_id, request, False)
+
+
+def group_change(action, *args):
+    try:
+        return action(*args)
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except PermissionError as exc:
+        raise HTTPException(403, str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@router.delete("/api/groups/{group_id}/members/{name:path}")
+def remove_member_endpoint(group_id: int, name: str, request: Request):
+    return group_change(remove_group_member, request.app.state.db, group_id, request.session.get("name"), name)
+
+
+@router.post("/api/groups/{group_id}/leave")
+def leave_group_endpoint(group_id: int, request: Request):
+    actor = request.session.get("name")
+    return group_change(remove_group_member, request.app.state.db, group_id, actor, actor, True)
+
+
+@router.delete("/api/groups/{group_id}")
+def archive_group_endpoint(group_id: int, request: Request):
+    return group_change(archive_group, request.app.state.db, group_id, request.session.get("name"))
