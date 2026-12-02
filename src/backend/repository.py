@@ -6,14 +6,14 @@ from backend.settlement import compute_nets, settlement_entries
 
 def list_groups(db):
     rows = db.execute(
-        "SELECT id, name FROM groups ORDER BY id"
+        "SELECT id, name FROM groups WHERE archived_at IS NULL ORDER BY id"
     )
     return [dict(row) for row in rows]
 
 
 def get_group(db, group_id):
     row = db.execute(
-        "SELECT id, name FROM groups WHERE id=?",
+        "SELECT id, name, owner_name AS owner FROM groups WHERE id=? AND archived_at IS NULL",
         (group_id,),
     ).fetchone()
 
@@ -25,7 +25,7 @@ def get_group(db, group_id):
     members = db.execute(
         """
         SELECT name FROM group_members
-        WHERE group_id=?
+        WHERE group_id=? AND removed_at IS NULL
         ORDER BY position
         """,
         (group_id,),
@@ -57,6 +57,10 @@ def save_expense(db, data):
     ensure_expense_details_table(db)
 
     with db:
+        group = get_group(db, data["groupId"])
+        if group is None or data.get("createdBy") not in group["members"]:
+            raise ValueError("Group or membership no longer active")
+        payments = validate_expense_data(data, group)
         cursor = db.execute(
             """
             INSERT INTO expenses (
@@ -898,6 +902,10 @@ def edit_expense(db, group_id, expense_id, data):
     )
 
     with db:
+        group = get_group(db, group_id)
+        if group is None:
+            raise LookupError("Group not found")
+        payments = validate_expense_data(updated_data, group)
         active = db.execute(
             "SELECT id FROM expenses WHERE id=? AND group_id=? AND deleted_at IS NULL",
             (expense_id, group_id),
@@ -971,6 +979,7 @@ def edit_expense(db, group_id, expense_id, data):
             updated_data,
             version=current_version + 1,
         )
+        ensure_departed_balances_zero(db, group_id, group["members"])
 
     return {
         "ok": True,
@@ -1008,4 +1017,51 @@ def set_expense_deleted(db, group_id, expense_id, user, deleted):
             (deleted, deleted, user, expense_id, group_id),
         )
         store_expense_details(db, expense_id, details, version=details["version"] + 1)
+        ensure_departed_balances_zero(db, group_id, group["members"])
     return {"ok": True, "expenseId": expense_id}
+
+
+def ensure_departed_balances_zero(db, group_id, members):
+    nets = compute_nets(group_ledger(db, group_id), members)
+    if any(cents for name, cents in nets.items() if name not in members):
+        raise RuntimeError("This change would recreate a balance for a former member. Add them back first.")
+
+
+def remove_group_member(db, group_id, actor, target, leaving=False):
+    with db:
+        group = get_group(db, group_id)
+        if group is None:
+            raise LookupError("Group not found")
+        if actor not in group["members"]:
+            raise PermissionError("Not a member of this group")
+        if not leaving and actor != group["owner"]:
+            raise PermissionError("Only the group owner can remove members")
+        if leaving:
+            target = actor
+        if target not in group["members"]:
+            raise LookupError("Member not found")
+        if not leaving and target == actor:
+            raise ValueError("Use Leave group to remove yourself")
+        nets = compute_nets(group_ledger(db, group_id), group["members"])
+        if nets.get(target, 0):
+            raise RuntimeError("Settle this member's outstanding balance first")
+        remaining = [name for name in group["members"] if name != target]
+        if not remaining:
+            raise RuntimeError("The last member must delete the group instead")
+        db.execute("UPDATE group_members SET removed_at=CURRENT_TIMESTAMP WHERE group_id=? AND name=?", (group_id, target))
+        if group["owner"] == target:
+            db.execute("UPDATE groups SET owner_name=? WHERE id=?", (remaining[0], group_id))
+    return {"ok": True} if leaving else get_group(db, group_id)
+
+
+def archive_group(db, group_id, actor):
+    with db:
+        group = get_group(db, group_id)
+        if group is None:
+            raise LookupError("Group not found")
+        if actor not in group["members"] or actor != group["owner"]:
+            raise PermissionError("Only the group owner can delete the group")
+        if any(compute_nets(group_ledger(db, group_id), group["members"]).values()):
+            raise RuntimeError("Everyone must settle their balances before deleting the group")
+        db.execute("UPDATE groups SET archived_at=CURRENT_TIMESTAMP WHERE id=?", (group_id,))
+    return {"ok": True}
