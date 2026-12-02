@@ -400,3 +400,57 @@ describe('ALPHA-30: Switch-to-manual escape hatch', () => {
     expect(screen.getByLabelText(/prompt count: 1 of 5/i)).toBeInTheDocument();
   });
 });
+
+describe('#65: AI assistant modal UI improvements', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    window.HTMLElement.prototype.scrollIntoView = vi.fn();
+  });
+
+  it('focuses the larger chat textarea immediately when the modal opens', () => {
+    const { rerender } = render(
+      <AddExpenseModal
+        isOpen={false}
+        onClose={vi.fn()}
+        group={mockGroup}
+        currentUser="Sarah"
+      />
+    );
+
+    expect(screen.queryByLabelText('Describe your expense')).not.toBeInTheDocument();
+
+    rerender(
+      <AddExpenseModal
+        isOpen={true}
+        onClose={vi.fn()}
+        group={mockGroup}
+        currentUser="Sarah"
+      />
+    );
+
+    const textarea = screen.getByLabelText('Describe your expense');
+    expect(textarea).toHaveFocus();
+    expect(textarea).toHaveAttribute('rows', '4');
+  });
+
+  it('uses example pill classes on Try restaurant split and Try groceries separate from Reset', () => {
+    render(
+      <AddExpenseModal
+        isOpen={true}
+        onClose={vi.fn()}
+        group={mockGroup}
+        currentUser="Sarah"
+      />
+    );
+
+    const restaurantBtn = screen.getByRole('button', { name: 'Try restaurant split' });
+    const groceriesBtn = screen.getByRole('button', { name: 'Try groceries' });
+    const resetBtn = screen.getByRole('button', { name: 'Reset conversation' });
+
+    expect(restaurantBtn).toHaveClass('example');
+    expect(restaurantBtn).not.toHaveClass('reset-example');
+    expect(groceriesBtn).toHaveClass('example');
+    expect(groceriesBtn).not.toHaveClass('reset-example');
+    expect(resetBtn).toHaveClass('example', 'reset-example');
+  });
+});

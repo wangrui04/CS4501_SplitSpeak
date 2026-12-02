@@ -113,6 +113,23 @@ aside.left {
   font-weight: bold;
 }
 
+.group-btn.create-group-btn {
+  margin-top: 6px;
+  background: #f3f4f6;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  color: #4b5563;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.group-btn.create-group-btn:hover {
+  background: #e5e7eb;
+  border-color: #9ca3af;
+  color: #1f2937;
+}
+
 .hint {
   color: #999;
   font-size: 12px;
@@ -754,29 +771,34 @@ aside.left {
 }
 
 .example {
-  background: #f3f4f6;
-  border: 1px solid #e5e7eb;
+  background: var(--orange);
+  border: 1px solid var(--orange);
   padding: 6px 11px;
   border-radius: 16px;
   font-size: 12px;
-  color: #4b5563;
+  font-weight: 600;
+  color: #fff;
   cursor: pointer;
   transition: all 0.15s;
 }
 
 .example:hover:not(:disabled) {
-  background: #e5e7eb;
-  color: #111827;
+  background: #e6521f;
+  border-color: #e6521f;
+  color: #fff;
 }
 
 .example.reset-example {
   background: #fdf2f2;
   border-color: #fbd5d5;
   color: #9b1c1c;
+  font-weight: 400;
 }
 
 .example.reset-example:hover:not(:disabled) {
   background: #fee2e2;
+  border-color: #fbd5d5;
+  color: #9b1c1c;
 }
 
 .chat {
@@ -959,11 +981,11 @@ aside.left {
 .sendrow textarea.field {
   flex: 1;
   resize: vertical;
-  min-height: 48px;
-  max-height: 120px;
+  min-height: 96px;
+  max-height: 200px;
   font-family: inherit;
-  font-size: 13px;
-  padding: 8px 10px;
+  font-size: 14px;
+  padding: 10px 12px;
 }
 
 .sendrow button {
