@@ -201,7 +201,7 @@ describe('ALPHA-17: AddExpenseModal with AI Chat', () => {
     expect(chatSpy).toHaveBeenCalledTimes(2);
   });
 
-  it('keeps chat enabled and changes the counter at five and six prompts', async () => {
+  it('keeps chat enabled beyond five prompts without a warning', async () => {
     const chat = vi.spyOn(api, 'sendChatMessage')
       .mockResolvedValueOnce({ type: 'question', question: 'More details?', conversationId: 88, promptCount: 4, status: 'pending' })
       .mockResolvedValueOnce({ type: 'question', question: 'Anything else?', conversationId: 88, promptCount: 5, status: 'pending' })
@@ -217,12 +217,9 @@ describe('ALPHA-17: AddExpenseModal with AI Chat', () => {
       await screen.findByText(question);
       const counter = screen.getByLabelText('Prompt count: ' + count + ' of 5');
       expect(counter).toHaveClass('prompt-counter');
-      if (count === 5) expect(counter).toHaveClass('prompt-counter--at-target');
-      else if (count > 5) expect(counter).toHaveClass('prompt-counter--over-target');
-      else {
-        expect(counter).not.toHaveClass('prompt-counter--at-target');
-        expect(counter).not.toHaveClass('prompt-counter--over-target');
-      }
+      expect(counter).toHaveTextContent('Prompts: ' + count + ' / 5');
+      expect(screen.getByRole('button', { name: 'Try restaurant split' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Try Cabin Chaos' })).toBeEnabled();
       expect(input).not.toBeDisabled();
       expect(screen.queryByText(/maximum prompt limit/i)).not.toBeInTheDocument();
     }
