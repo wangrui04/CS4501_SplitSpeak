@@ -244,11 +244,9 @@ describe('ALPHA-17: AddExpenseModal with AI Chat', () => {
   });
 
   it('supports quick example buttons', async () => {
-    const cabinChaosPrompt =
-      'We went on a cabin trip with rui and kayla. i paid 600 for the cabin. me and rui stayed 3 nights and kayla stayed 2, so split it by how many nights each of us stayed. rui paid 120 for dinner, split that evenly between all 3 of us. kayla paid 60 for a taxi back to the cabin, just split that between me and kayla. all amounts are final, no extra tax or fees.';
     const chatSpy = vi.spyOn(api, 'sendChatMessage').mockResolvedValue({
       type: 'question',
-      question: 'Who paid for the cabin?',
+      question: 'How much were the groceries?',
       conversationId: 10,
       promptCount: 1,
     });
@@ -262,18 +260,16 @@ describe('ALPHA-17: AddExpenseModal with AI Chat', () => {
       />
     );
 
-    expect(screen.queryByRole('button', { name: /try groceries/i })).not.toBeInTheDocument();
-
-    const cabinChaosBtn = screen.getByRole('button', { name: /try cabin chaos/i });
-    fireEvent.click(cabinChaosBtn);
+    const groceryBtn = screen.getByRole('button', { name: /try groceries/i });
+    fireEvent.click(groceryBtn);
 
     await waitFor(() => {
       expect(chatSpy).toHaveBeenCalledWith({
         groupId: 1,
         conversationId: null,
-        message: cabinChaosPrompt,
+        message: 'I paid $36 for groceries, split between everyone except Rui.',
       });
-      expect(screen.getByText('Who paid for the cabin?')).toBeInTheDocument();
+      expect(screen.getByText('How much were the groceries?')).toBeInTheDocument();
     });
   });
 
@@ -437,7 +433,7 @@ describe('#65: AI assistant modal UI improvements', () => {
     expect(textarea).toHaveAttribute('rows', '4');
   });
 
-  it('uses example pill classes on Try restaurant split and Try Cabin Chaos separate from Reset', () => {
+  it('uses example pill classes on Try restaurant split and Try groceries separate from Reset', () => {
     render(
       <AddExpenseModal
         isOpen={true}
@@ -448,14 +444,13 @@ describe('#65: AI assistant modal UI improvements', () => {
     );
 
     const restaurantBtn = screen.getByRole('button', { name: 'Try restaurant split' });
-    const cabinChaosBtn = screen.getByRole('button', { name: 'Try Cabin Chaos' });
+    const groceriesBtn = screen.getByRole('button', { name: 'Try groceries' });
     const resetBtn = screen.getByRole('button', { name: 'Reset conversation' });
 
-    expect(screen.queryByRole('button', { name: 'Try groceries' })).not.toBeInTheDocument();
     expect(restaurantBtn).toHaveClass('example');
     expect(restaurantBtn).not.toHaveClass('reset-example');
-    expect(cabinChaosBtn).toHaveClass('example');
-    expect(cabinChaosBtn).not.toHaveClass('reset-example');
+    expect(groceriesBtn).toHaveClass('example');
+    expect(groceriesBtn).not.toHaveClass('reset-example');
     expect(resetBtn).toHaveClass('example', 'reset-example');
   });
 });
