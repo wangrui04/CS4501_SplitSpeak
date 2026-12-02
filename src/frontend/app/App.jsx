@@ -412,13 +412,15 @@ export default function App() {
                 setGroupModalMode('add-member')
               }
               onSettleUp={() => setIsSettleUpOpen(true)}
-              onExpensesChanged={refreshExpenses}
               onExpenseClick={(expense) =>
                 setSelectedExpenseId(expense.id)
               }
             />
 
             <RightSidebar
+              groupId={activeGroup?.id}
+              currentUser={currentUser}
+              onExpensesChanged={refreshExpenses}
               onManageGroup={activeGroup ? () => setGroupModalMode('manage') : undefined}
               settlements={
                 details?.id === selectedGroupId &&
