@@ -206,6 +206,7 @@ export default function ExpenseDetailsModal({
   const [expense, setExpense] = useState(null);
   const [draft, setDraft] = useState(null);
   const [editing, setEditing] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState('');
 
@@ -233,12 +234,15 @@ export default function ExpenseDetailsModal({
 
   useEffect(() => {
     const handleEscape = (event) => {
-      if (event.key === 'Escape' && !busy) onClose();
+      if (event.key === 'Escape' && !busy) {
+        if (confirmDelete) setConfirmDelete(false);
+        else onClose();
+      }
     };
 
     window.addEventListener('keydown', handleEscape);
     return () => window.removeEventListener('keydown', handleEscape);
-  }, [busy, onClose]);
+  }, [busy, onClose, confirmDelete]);
 
   function updateDraft(changes) {
     setDraft((previous) => ({ ...previous, ...changes }));
@@ -448,7 +452,7 @@ export default function ExpenseDetailsModal({
   }
 
   async function handleDelete() {
-    if (!window.confirm('Delete this expense? Balances will change, but recorded settlements remain. You can restore it later.')) return;
+    if (busy) return;
     setBusy(true);
     setError('');
     try {
@@ -479,7 +483,8 @@ export default function ExpenseDetailsModal({
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !busy) {
-          onClose();
+          if (confirmDelete) setConfirmDelete(false);
+          else onClose();
         }
       }}
     >
@@ -487,22 +492,41 @@ export default function ExpenseDetailsModal({
         className="modal expense-detail-modal"
         role="dialog"
         aria-modal="true"
-        aria-label="Expense details"
+        aria-label={confirmDelete ? "Delete expense" : "Expense details"}
       >
         <div className="modalhead">
-          <span>{editing ? 'Edit expense' : 'Expense details'}</span>
+          <span>{confirmDelete ? 'Delete expense' : editing ? 'Edit expense' : 'Expense details'}</span>
           <button
             className="close"
             type="button"
             aria-label="Close"
             disabled={busy}
-            onClick={onClose}
+            onClick={confirmDelete ? () => setConfirmDelete(false) : onClose}
           >
             ×
           </button>
         </div>
 
-        {busy && !expense ? (
+        {confirmDelete && expense ? (
+          <div className="modalbody expense-detail-body">
+            <div style={{display:'flex', alignItems:'center', gap:12, marginBottom:16}}>
+              <span aria-hidden="true" style={{display:'grid', placeItems:'center', width:42, height:42, borderRadius:'50%', background:'#fef2f2', color:'#b91c1c', flexShrink:0}}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>
+              </span>
+              <div><h3 style={{margin:0, color:'#263d36'}}>Delete this expense?</h3><p style={{margin:'4px 0 0', color:'#647e73'}}>You can restore it later.</p></div>
+            </div>
+            <div className="expense-detail-total">
+              <span>{expense.description}</span>
+              <strong>{formatCents(expense.totalCents)}</strong>
+            </div>
+            <p style={{lineHeight:1.6, margin:'16px 0'}}>This expense will be removed from the active group expenses and everyone's balances will be recalculated. Recorded settlements will remain unchanged.</p>
+            {error && <p role="alert" className="expense-error">{error}</p>}
+            <div className="manualbuttons expense-popup-actions">
+              <button type="button" className="secondary" autoFocus disabled={busy} onClick={() => { setConfirmDelete(false); setError(''); }}>Cancel</button>
+              <button type="button" className="primary" disabled={busy} onClick={handleDelete} style={{background:'#b91c1c', borderColor:'#b91c1c', color:'#fff'}}>{busy ? 'Deleting...' : 'Delete expense'}</button>
+            </div>
+          </div>
+        ) : busy && !expense ? (
           <div className="modalbody">Loading details...</div>
         ) : !current ? (
           <div className="modalbody" role="alert">
@@ -822,7 +846,7 @@ export default function ExpenseDetailsModal({
                     Edit expense
                   </button>
                   {currentUser && currentUser === expense.createdBy && (
-                    <button className="secondary" type="button" disabled={busy} onClick={handleDelete} style={{ color: '#b91c1c' }}>
+                    <button className="secondary" type="button" disabled={busy} onClick={() => { setError(''); setConfirmDelete(true); }} style={{ color: '#b91c1c' }}>
                       Delete expense
                     </button>
                   )}
