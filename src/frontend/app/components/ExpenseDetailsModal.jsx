@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from 'react';
-import { fetchExpenseDetails, updateExpense } from '../api';
+import { fetchExpenseDetails, updateExpense, deleteExpense } from '../api';
 import { formatCents, parseDollarsToCents } from '../money';
 import './ExpenseDetailsModal.css';
 
@@ -198,6 +198,8 @@ function Avatar({ name }) {
 export default function ExpenseDetailsModal({
   group,
   expenseId,
+  currentUser,
+  onDeleted,
   onClose,
   onSaved,
 }) {
@@ -440,6 +442,22 @@ export default function ExpenseDetailsModal({
       onClose();
     } catch (err) {
       setError(err.message || 'Unable to save changes.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleDelete() {
+    if (!window.confirm('Delete this expense? Balances will change, but recorded settlements remain. You can restore it later.')) return;
+    setBusy(true);
+    setError('');
+    try {
+      await deleteExpense(group.id, expenseId);
+      onDeleted?.(expense);
+      onClose();
+      await onSaved?.();
+    } catch (err) {
+      setError(err.message || 'Unable to delete expense.');
     } finally {
       setBusy(false);
     }
@@ -798,10 +816,16 @@ export default function ExpenseDetailsModal({
                   <button
                     className="primary"
                     type="button"
+                    disabled={busy}
                     onClick={() => setEditing(true)}
                   >
                     Edit expense
                   </button>
+                  {currentUser && currentUser === expense.createdBy && (
+                    <button className="secondary" type="button" disabled={busy} onClick={handleDelete} style={{ color: '#b91c1c' }}>
+                      Delete expense
+                    </button>
+                  )}
                 </>
               )}
             </div>

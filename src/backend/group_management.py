@@ -9,6 +9,7 @@ from backend.repository import (
     list_groups,
     list_expenses,
     edit_expense,
+    set_expense_deleted,
 )
 
 
@@ -340,3 +341,39 @@ def get_expense_details_endpoint(
         )
 
     return expense
+
+@router.get("/api/groups/{group_id}/deleted-expenses")
+def deleted_expenses_endpoint(group_id: int, request: Request):
+    db = request.app.state.db
+    group = get_group(db, group_id)
+    if group is None:
+        raise HTTPException(404, "Group not found")
+    if request.session.get("name") not in group["members"]:
+        raise HTTPException(403, "Not a member of this group")
+    return list_expenses(db, group_id, deleted=True)
+
+
+def change_expense_visibility(group_id, expense_id, request, deleted):
+    try:
+        return set_expense_deleted(
+            request.app.state.db, group_id, expense_id,
+            request.session.get("name"), deleted,
+        )
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except PermissionError as exc:
+        raise HTTPException(403, str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@router.delete("/api/groups/{group_id}/expenses/{expense_id}")
+def delete_expense_endpoint(group_id: int, expense_id: int, request: Request):
+    return change_expense_visibility(group_id, expense_id, request, True)
+
+
+@router.post("/api/groups/{group_id}/expenses/{expense_id}/restore")
+def restore_expense_endpoint(group_id: int, expense_id: int, request: Request):
+    return change_expense_visibility(group_id, expense_id, request, False)

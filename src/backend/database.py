@@ -200,6 +200,11 @@ def create_database(path=":memory:"):
             "ADD COLUMN version INTEGER NOT NULL DEFAULT 1"
         )
 
+    if "deleted_at" not in columns:
+        db.execute("ALTER TABLE expenses ADD COLUMN deleted_at TEXT")
+    if "deleted_by" not in columns:
+        db.execute("ALTER TABLE expenses ADD COLUMN deleted_by TEXT")
+
     db.commit()
 
     return LockedConnection(db)

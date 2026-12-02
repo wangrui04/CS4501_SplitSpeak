@@ -1,4 +1,6 @@
 
+import { useState } from 'react';
+import { fetchDeletedExpenses, restoreExpense } from '../api';
 import { formatCents } from '../money';
 import SettlementHistory from './SettlementHistory';
 
@@ -140,6 +142,7 @@ export default function GroupView({
   onAddMember,
   settlements,
   onExpenseClick,
+  onExpensesChanged,
 }) {
   if (!group) {
     return (
@@ -301,7 +304,51 @@ export default function GroupView({
         )}
       </section>
 
+      {onExpensesChanged && <DeletedExpenses key={group.id} groupId={group.id} currentUser={currentUser} onChanged={onExpensesChanged} />}
       {settlements && <SettlementHistory settlements={settlements} />}
     </main>
+  );
+}
+
+
+function DeletedExpenses({ groupId, currentUser, onChanged }) {
+  const [open, setOpen] = useState(false);
+  const [items, setItems] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function load() {
+    setBusy(true);
+    setError('');
+    try { setItems(await fetchDeletedExpenses(groupId)); }
+    catch (err) { setError(err.message); }
+    finally { setBusy(false); }
+  }
+  async function restore(item) {
+    if (!window.confirm('Restore this expense and recalculate balances?')) return;
+    setBusy(true);
+    setError('');
+    try {
+      await restoreExpense(groupId, item.id);
+      setItems(previous => previous.filter(e => e.id !== item.id));
+      await onChanged();
+    } catch (err) { setError(err.message); }
+    finally { setBusy(false); }
+  }
+  return (
+    <section aria-label="Deleted expenses" style={{ padding: '16px' }}>
+      <button type="button" className="teal" aria-expanded={open} onClick={() => { setOpen(!open); if (!open) load(); }}>
+        Deleted expenses
+      </button>
+      {open && <div>
+        {error && <p role="alert">{error}</p>}
+        {busy && <p>Loading...</p>}
+        {!busy && !items.length && <p>No deleted expenses.</p>}
+        {items.map(item => <div key={item.id} style={{ padding: '10px 0' }}>
+          <strong>{item.description} — {formatCents(item.totalCents)}</strong>
+          <p>Deleted by {item.deleted_by} · {item.deleted_at} UTC</p>
+          {item.createdBy === currentUser && <button type="button" className="teal" disabled={busy} onClick={() => restore(item)}>Restore</button>}
+        </div>)}
+      </div>}
+    </section>
   );
 }

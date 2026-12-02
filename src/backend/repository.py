@@ -118,16 +118,16 @@ def save_expense(db, data):
     return {"id": expense_id}
 
 
-def list_expenses(db, group_id):
+def list_expenses(db, group_id, deleted=False):
     result = []
 
     rows = db.execute(
         """
         SELECT * FROM expenses
-        WHERE group_id=?
+        WHERE group_id=? AND (deleted_at IS NOT NULL)=?
         ORDER BY id
         """,
-        (group_id,),
+        (group_id, int(deleted)),
     ).fetchall()
 
     for row in rows:
@@ -862,7 +862,7 @@ def edit_expense(db, group_id, expense_id, data):
     existing = db.execute(
         """
         SELECT * FROM expenses
-        WHERE id=? AND group_id=?
+        WHERE id=? AND group_id=? AND deleted_at IS NULL
         """,
         (expense_id, group_id),
     ).fetchone()
@@ -898,6 +898,12 @@ def edit_expense(db, group_id, expense_id, data):
     )
 
     with db:
+        active = db.execute(
+            "SELECT id FROM expenses WHERE id=? AND group_id=? AND deleted_at IS NULL",
+            (expense_id, group_id),
+        ).fetchone()
+        if active is None:
+            raise LookupError("Expense not found")
         db.execute(
             """
             UPDATE expenses
@@ -971,3 +977,35 @@ def edit_expense(db, group_id, expense_id, data):
         "expenseId": expense_id,
         "version": current_version + 1,
     }
+
+
+
+def set_expense_deleted(db, group_id, expense_id, user, deleted):
+    """Change visibility atomically without removing financial history."""
+    with db:
+        group = get_group(db, group_id)
+        if group is None:
+            raise LookupError("Group not found")
+        if user not in group["members"]:
+            raise PermissionError("Not a member of this group")
+        row = db.execute(
+            "SELECT * FROM expenses WHERE id=? AND group_id=?",
+            (expense_id, group_id),
+        ).fetchone()
+        if row is None:
+            raise LookupError("Expense not found")
+        if row["created_by"] != user:
+            raise PermissionError("Only the expense creator can delete or restore it")
+        if bool(row["deleted_at"]) == deleted:
+            raise RuntimeError("Expense is already deleted" if deleted else "Expense is already active")
+        details = get_expense_details(db, expense_id)
+        if not deleted:
+            expense = next(e for e in list_expenses(db, group_id, deleted=True) if e["id"] == expense_id)
+            validate_expense_data(expense, group)
+        db.execute(
+            "UPDATE expenses SET deleted_at=CASE WHEN ? THEN CURRENT_TIMESTAMP ELSE NULL END, "
+            "deleted_by=CASE WHEN ? THEN ? ELSE NULL END WHERE id=? AND group_id=?",
+            (deleted, deleted, user, expense_id, group_id),
+        )
+        store_expense_details(db, expense_id, details, version=details["version"] + 1)
+    return {"ok": True, "expenseId": expense_id}

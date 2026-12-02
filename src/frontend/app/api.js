@@ -191,3 +191,16 @@ export async function markNotificationRead(notificationId) {
     method: 'POST',
   });
 }
+
+
+export async function deleteExpense(groupId, expenseId) {
+  return request(`/api/groups/${groupId}/expenses/${expenseId}`, { method: 'DELETE' });
+}
+
+export async function restoreExpense(groupId, expenseId) {
+  return request(`/api/groups/${groupId}/expenses/${expenseId}/restore`, { method: 'POST' });
+}
+
+export async function fetchDeletedExpenses(groupId) {
+  return request(`/api/groups/${groupId}/deleted-expenses`);
+}

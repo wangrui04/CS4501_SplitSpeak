@@ -18,6 +18,7 @@ import {
   fetchGroups,
   fetchGroup,
   fetchGroupExpenses,
+  restoreExpense,
   fetchNotifications,
   fetchSession,
   fetchSettlements,
@@ -56,6 +57,9 @@ export default function App() {
   const [isAddExpenseOpen, setIsAddExpenseOpen] = useState(false);
   const [groupModalMode, setGroupModalMode] = useState(null);
   const [selectedExpenseId, setSelectedExpenseId] = useState(null);
+  const [deletedNotice, setDeletedNotice] = useState(null);
+  const [undoError, setUndoError] = useState('');
+  const [undoBusy, setUndoBusy] = useState(false);
 
   const [isSettleUpOpen, setIsSettleUpOpen] = useState(false);
   // Tagged with its group so another group's list never shows.
@@ -414,6 +418,7 @@ export default function App() {
                   ? settlements.list
                   : undefined
               }
+              onExpensesChanged={refreshExpenses}
               onExpenseClick={(expense) =>
                 setSelectedExpenseId(expense.id)
               }
@@ -428,6 +433,17 @@ export default function App() {
             />
           </div>
 
+          {deletedNotice && deletedNotice.groupId === selectedGroupId && deletedNotice.user === currentUser && (
+            <div role="status" style={{ position: 'fixed', bottom: 20, right: 20, zIndex: 1000, background: '#fff', border: '1px solid #aaa', padding: 16, borderRadius: 8 }}>
+              Expense deleted. <button type="button" disabled={undoBusy} onClick={async () => {
+                setUndoBusy(true);
+                try { await restoreExpense(deletedNotice.groupId, deletedNotice.expense.id); setDeletedNotice(null); await refreshExpenses(); }
+                catch (err) { setUndoError(err.message); }
+                finally { setUndoBusy(false); }
+              }}>Undo</button> <button type="button" onClick={() => setDeletedNotice(null)}>Dismiss</button>
+              {undoError && <p role="alert">{undoError}</p>}
+            </div>
+          )}
           {isAddExpenseOpen && (
             <AddExpenseModal
               isOpen={isAddExpenseOpen}
@@ -467,6 +483,8 @@ export default function App() {
               key={`${selectedGroupId}-${selectedExpenseId}`}
               group={activeGroup}
               expenseId={selectedExpenseId}
+              currentUser={currentUser}
+              onDeleted={(expense) => { setUndoError(''); setDeletedNotice({ groupId: selectedGroupId, expense, user: currentUser }); }}
               onClose={() => setSelectedExpenseId(null)}
               onSaved={refreshExpenses}
             />
