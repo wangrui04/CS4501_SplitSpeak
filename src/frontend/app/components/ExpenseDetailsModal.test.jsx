@@ -185,13 +185,20 @@ describe('ExpenseDetailsModal: viewing', () => {
 
     fireEvent.keyDown(window, { key: 'a' });
     expect(onClose).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Close' })[0]).toBeEnabled());
     fireEvent.keyDown(window, { key: 'Escape' });
-    fireEvent.mouseDown(screen.getByRole('presentation'));
-    // A mousedown inside the dialog does not close it.
-    fireEvent.mouseDown(screen.getByRole('dialog'));
-    screen.getAllByRole('button', { name: 'Close' }).forEach((button) => fireEvent.click(button));
-
-    expect(onClose).toHaveBeenCalledTimes(4);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    const dialog = screen.getByRole('dialog');
+    fireEvent.mouseDown(dialog.parentElement);
+    expect(onClose).toHaveBeenCalledTimes(2);
+    fireEvent.mouseDown(dialog);
+    expect(onClose).toHaveBeenCalledTimes(2);
+    const closeButtons = screen.getAllByRole('button', { name: 'Close', exact: true });
+    expect(closeButtons).toHaveLength(2);
+    closeButtons.forEach((button, index) => {
+      fireEvent.click(button);
+      expect(onClose).toHaveBeenCalledTimes(3 + index);
+    });
   });
 });
 
