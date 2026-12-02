@@ -1,6 +1,5 @@
 
 import { formatCents } from '../money';
-import SettlementHistory from './SettlementHistory';
 
 const EMPTY_SUMMARY = {
   totalBalance: 0,
@@ -138,7 +137,6 @@ export default function GroupView({
   onAddExpense,
   onSettleUp,
   onAddMember,
-  settlements,
   onExpenseClick,
 }) {
   if (!group) {
@@ -301,7 +299,6 @@ export default function GroupView({
         )}
       </section>
 
-      {settlements && <SettlementHistory settlements={settlements} />}
     </main>
   );
 }

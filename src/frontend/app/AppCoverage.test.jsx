@@ -206,3 +206,57 @@ describe('App expense details and settle up', () => {
     expect(screen.queryByRole('dialog', { name: 'Settle up' })).not.toBeInTheDocument();
   });
 });
+
+
+describe('App deletion and removal wiring', () => {
+  async function deletePizza() {
+    await renderSignedIn();
+    vi.spyOn(api, 'fetchExpenseDetails').mockResolvedValue({ ...expense, createdBy: 'Sarah' });
+    const del = vi.spyOn(api, 'deleteExpense').mockImplementation(async () => {
+      api.fetchGroupExpenses.mockResolvedValue([]);
+      return { ok: true };
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'View Pizza expense details' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete expense' }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Delete expense' })).getByRole('button', { name: 'Delete expense' }));
+    await screen.findByText('Expense deleted.');
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'View Pizza expense details' })).not.toBeInTheDocument());
+    expect(del).toHaveBeenCalledWith(1, 11);
+  }
+
+  it('undoes deletion and reloads the restored expense', async () => {
+    const restore = vi.spyOn(api, 'restoreExpense').mockImplementation(async () => {
+      api.fetchGroupExpenses.mockResolvedValue([expense]);
+      return { ok: true };
+    });
+    await deletePizza();
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await screen.findByRole('button', { name: 'View Pizza expense details' });
+    expect(restore).toHaveBeenCalledWith(1, 11);
+    expect(screen.queryByText('Expense deleted.')).not.toBeInTheDocument();
+  });
+
+  it('shows a failed undo and allows dismissal without restoring', async () => {
+    const restore = vi.spyOn(api, 'restoreExpense').mockRejectedValue(new Error('Cannot restore'));
+    await deletePizza();
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(await screen.findByText('Cannot restore')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(screen.queryByText('Expense deleted.')).not.toBeInTheDocument();
+    expect(restore).toHaveBeenCalledTimes(1);
+  });
+
+  it('reloads available groups after leaving', async () => {
+    await renderSignedIn();
+    const leave = vi.spyOn(api, 'leaveGroup').mockImplementation(async () => {
+      api.fetchGroups.mockResolvedValue([groups[1]]);
+      return { ok: true };
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Group settings' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Leave group' }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Leave group' })).getByRole('button', { name: 'Leave group' }));
+    await screen.findByRole('heading', { level: 1, name: 'Weekend trip' });
+    expect(leave).toHaveBeenCalledWith(1);
+    expect(within(groupNav()).queryByRole('button', { name: /Apartment 4B/ })).not.toBeInTheDocument();
+  });
+});
