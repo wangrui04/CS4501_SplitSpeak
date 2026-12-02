@@ -419,6 +419,7 @@ export default function App() {
                   : undefined
               }
               onExpensesChanged={refreshExpenses}
+              onManageGroup={() => setGroupModalMode('manage')}
               onExpenseClick={(expense) =>
                 setSelectedExpenseId(expense.id)
               }
@@ -494,6 +495,8 @@ export default function App() {
             <GroupManagementModal
               mode={groupModalMode}
               group={activeGroup}
+              currentUser={currentUser}
+              onGroupRemoved={async () => { setGroupModalMode(null); setSelectedExpenseId(null); setDetails(null); setExpenses([]); await loadUserGroups(); setRefreshKey(key => key + 1); }}
               onClose={() =>
                 setGroupModalMode(null)
               }
