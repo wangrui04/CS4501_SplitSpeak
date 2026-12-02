@@ -63,3 +63,33 @@ def test_departed_balance_guard_rejects_nonzero_net(setup, monkeypatch):
     monkeypatch.setattr(repo, "compute_nets", lambda *args: {"Sarah": -100, "Rui": 100})
     with pytest.raises(RuntimeError, match="former member"):
         repo.ensure_departed_balances_zero(db, 1, ["Sarah"])
+
+
+def test_edit_rechecks_group_inside_transaction(setup, monkeypatch):
+    db, _ = setup
+    expense_id = repo.save_expense(db, original())["id"]
+    real = repo.get_group
+    calls = 0
+    def changed(connection, group_id):
+        nonlocal calls
+        calls += 1
+        return real(connection, group_id) if calls == 1 else None
+    monkeypatch.setattr(repo, "get_group", changed)
+    with pytest.raises(LookupError, match="Group not found"):
+        repo.edit_expense(db, 1, expense_id, original())
+
+
+def test_edit_rechecks_expense_inside_transaction(setup, monkeypatch):
+    db, _ = setup
+    expense_id = repo.save_expense(db, original())["id"]
+    real = repo.get_group
+    calls = 0
+    def changed(connection, group_id):
+        nonlocal calls
+        calls += 1
+        if calls == 2:
+            connection.execute("UPDATE expenses SET deleted_at=CURRENT_TIMESTAMP WHERE id=?", (expense_id,))
+        return real(connection, group_id)
+    monkeypatch.setattr(repo, "get_group", changed)
+    with pytest.raises(LookupError, match="Expense not found"):
+        repo.edit_expense(db, 1, expense_id, original())
