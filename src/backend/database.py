@@ -205,6 +205,16 @@ def create_database(path=":memory:"):
     if "deleted_by" not in columns:
         db.execute("ALTER TABLE expenses ADD COLUMN deleted_by TEXT")
 
+    group_columns = {row["name"] for row in db.execute("PRAGMA table_info(groups)")}
+    if "archived_at" not in group_columns:
+        db.execute("ALTER TABLE groups ADD COLUMN archived_at TEXT")
+    if "owner_name" not in group_columns:
+        db.execute("ALTER TABLE groups ADD COLUMN owner_name TEXT")
+        db.execute("""UPDATE groups SET owner_name=(SELECT name FROM group_members
+            WHERE group_id=groups.id ORDER BY position LIMIT 1)""")
+    if "removed_at" not in {row["name"] for row in db.execute("PRAGMA table_info(group_members)")}:
+        db.execute("ALTER TABLE group_members ADD COLUMN removed_at TEXT")
+
     db.commit()
 
     return LockedConnection(db)
@@ -235,6 +245,7 @@ def seed_database(db):
             ).fetchone()
 
             group_id = row["id"]
+            db.execute("UPDATE groups SET owner_name=? WHERE id=? AND owner_name IS NULL", (members[0], group_id))
 
             for position, name in enumerate(members):
                 db.execute(
