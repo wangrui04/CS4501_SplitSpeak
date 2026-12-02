@@ -412,12 +412,6 @@ export default function App() {
                 setGroupModalMode('add-member')
               }
               onSettleUp={() => setIsSettleUpOpen(true)}
-              settlements={
-                details?.id === selectedGroupId &&
-                settlements.groupId === selectedGroupId
-                  ? settlements.list
-                  : undefined
-              }
               onExpensesChanged={refreshExpenses}
               onManageGroup={() => setGroupModalMode('manage')}
               onExpenseClick={(expense) =>
@@ -426,6 +420,12 @@ export default function App() {
             />
 
             <RightSidebar
+              settlements={
+                details?.id === selectedGroupId &&
+                settlements.groupId === selectedGroupId
+                  ? settlements.list
+                  : undefined
+              }
               balances={
                 details?.id === selectedGroupId
                   ? details.balances

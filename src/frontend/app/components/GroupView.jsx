@@ -3,7 +3,6 @@ import './ExpenseDetailsModal.css';
 import { useState } from 'react';
 import { fetchDeletedExpenses, restoreExpense } from '../api';
 import { formatCents } from '../money';
-import SettlementHistory from './SettlementHistory';
 
 const EMPTY_SUMMARY = {
   totalBalance: 0,
@@ -141,7 +140,6 @@ export default function GroupView({
   onAddExpense,
   onSettleUp,
   onAddMember,
-  settlements,
   onExpenseClick,
   onExpensesChanged,
   onManageGroup,
@@ -308,7 +306,6 @@ export default function GroupView({
       </section>
 
       {onExpensesChanged && <DeletedExpenses key={group.id} groupId={group.id} currentUser={currentUser} onChanged={onExpensesChanged} />}
-      {settlements && <SettlementHistory settlements={settlements} />}
     </main>
   );
 }

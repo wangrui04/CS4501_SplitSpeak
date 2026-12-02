@@ -1,4 +1,5 @@
 import { formatCents } from '../money';
+import SettlementHistory from './SettlementHistory';
 
 const BG_COLORS = ['#fce7ee', '#e8f3ff', '#f1eafc', '#e6f8f3', '#fff4e5'];
 
@@ -9,7 +10,7 @@ const STATUS_CLASS = {
 };
 
 // balances come from GET /api/groups/:id, relative to the signed-in user.
-export default function RightSidebar({ balances = [] }) {
+export default function RightSidebar({ balances = [], settlements }) {
   return (
     <aside className="right" aria-label="Group balances">
       <h3>Group balances</h3>
@@ -36,6 +37,9 @@ export default function RightSidebar({ balances = [] }) {
           ))
         )}
       </div>
+      {settlements && <div style={{marginTop: 20, borderTop: "1px solid #e5e7eb", paddingTop: 12, minWidth: 0}}>
+        <SettlementHistory settlements={settlements} />
+      </div>}
       <div className="tip">
         All balances here are simulated. Expenses are saved only after you confirm them.
       </div>
