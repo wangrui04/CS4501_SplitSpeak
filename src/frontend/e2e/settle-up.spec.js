@@ -31,7 +31,8 @@ test('record partial payment, remind, recipient sees it, pay remainder', async (
   }
   await page.getByRole('button', { name: 'Save expense' }).click();
 
-  const balances = page.getByRole('complementary', { name: 'Group balances' });
+  // Payment history shares the sidebar; scope balance assertions to balance rows.
+  const balances = page.getByRole('complementary', { name: 'Group balances' }).locator('#sideBalances');
   await expect(balances.getByText(/Kayla/)).toContainText('owes you $30.00');
 
   // Record a partial payment of $10.

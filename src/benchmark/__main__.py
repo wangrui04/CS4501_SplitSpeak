@@ -63,8 +63,8 @@ def main(argv=None) -> int:
         return 0
 
     path = args.results or latest_results()
-    markdown = render(ResultsFile.model_validate_json(path.read_text()))
-    path.with_suffix(".md").write_text(markdown)
+    markdown = render(ResultsFile.model_validate_json(path.read_text(encoding="utf-8")))
+    path.with_suffix(".md").write_text(markdown, encoding="utf-8")
     print(markdown)
     return 0
 

@@ -75,16 +75,7 @@ def create_app(
     install_secret_redaction()
 
     def known_names():
-        names = []
-
-        for group in list_groups(db):
-            details = get_group(db, group["id"])
-
-            for name in details["members"]:
-                if name not in names:
-                    names.append(name)
-
-        return names
+        return [row["name"] for row in db.execute("SELECT DISTINCT name FROM group_members ORDER BY rowid")]
 
     signer = TimestampSigner(str(session_secret))
 

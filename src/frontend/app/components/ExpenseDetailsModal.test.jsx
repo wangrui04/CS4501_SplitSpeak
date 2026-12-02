@@ -185,13 +185,21 @@ describe('ExpenseDetailsModal: viewing', () => {
 
     fireEvent.keyDown(window, { key: 'a' });
     expect(onClose).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Close' })[0]).toBeEnabled());
     fireEvent.keyDown(window, { key: 'Escape' });
-    fireEvent.mouseDown(screen.getByRole('presentation'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    const dialog = screen.getByRole('dialog');
+    fireEvent.mouseDown(dialog.parentElement);
+    expect(onClose).toHaveBeenCalledTimes(2);
     // A mousedown inside the dialog does not close it.
-    fireEvent.mouseDown(screen.getByRole('dialog'));
-    screen.getAllByRole('button', { name: 'Close' }).forEach((button) => fireEvent.click(button));
-
-    expect(onClose).toHaveBeenCalledTimes(4);
+    fireEvent.mouseDown(dialog);
+    expect(onClose).toHaveBeenCalledTimes(2);
+    const closeButtons = screen.getAllByRole('button', { name: 'Close', exact: true });
+    expect(closeButtons).toHaveLength(2);
+    closeButtons.forEach((button, index) => {
+      fireEvent.click(button);
+      expect(onClose).toHaveBeenCalledTimes(3 + index);
+    });
   });
 });
 
@@ -539,5 +547,43 @@ describe('ExpenseDetailsModal: editing', () => {
 
     await act(async () => saving.resolve({ ok: true }));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+
+describe('ExpenseDetailsModal: soft deletion', () => {
+  beforeEach(() => vi.restoreAllMocks());
+  it('hides delete for non-creators', async () => {
+    await renderModal(itemized({ createdBy: 'Sarah' }), { currentUser: 'Kayla' });
+    expect(screen.queryByRole('button', { name: 'Delete expense' })).not.toBeInTheDocument();
+  });
+  it('cancels deletion via all dismissal controls and confirms only on explicit action', async () => {
+    const expense = itemized({ createdBy: 'Sarah' });
+    const onDeleted = vi.fn();
+    const del = vi.spyOn(api, 'deleteExpense').mockResolvedValue({ ok: true });
+    const { onClose, onSaved } = await renderModal(expense, { currentUser: 'Sarah', onDeleted });
+    const open = () => fireEvent.click(screen.getByRole('button', { name: 'Delete expense' }));
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    open();
+    fireEvent.mouseDown(screen.getByRole('dialog').parentElement);
+    expect(del).not.toHaveBeenCalled();
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete expense' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    expect(del).toHaveBeenCalledWith(1, 7);
+    expect(onDeleted).toHaveBeenCalledWith(expect.objectContaining({ id: 7 }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+  it.each([['Conflict', 'Conflict'], ['', 'Unable to delete expense.']])('reports a failed deletion (%s)', async (message, expected) => {
+    const del = vi.spyOn(api, 'deleteExpense').mockRejectedValue(new Error(message));
+    const { onClose } = await renderModal(itemized({ createdBy: 'Sarah' }), { currentUser: 'Sarah' });
+    fireEvent.click(screen.getByRole('button', { name: 'Delete expense' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete expense' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(expected);
+    expect(del).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

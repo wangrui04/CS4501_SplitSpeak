@@ -30,6 +30,12 @@ describe('api.js request helpers', () => {
   }
 
   it.each([
+    ['deleteExpense', [4, 7], '/api/groups/4/expenses/7', 'DELETE', undefined],
+    ['restoreExpense', [4, 7], '/api/groups/4/expenses/7/restore', 'POST', undefined],
+    ['fetchDeletedExpenses', [4], '/api/groups/4/deleted-expenses', 'GET', undefined],
+    ['removeGroupMember', [4, 'Anna Lee'], '/api/groups/4/members/Anna%20Lee', 'DELETE', undefined],
+    ['leaveGroup', [4], '/api/groups/4/leave', 'POST', undefined],
+    ['deleteGroup', [4], '/api/groups/4', 'DELETE', undefined],
     ['fetchAvailableNames', [], '/api/session/names', 'GET', undefined],
     ['fetchSession', [], '/api/session', 'GET', undefined],
     ['login', ['Sarah'], '/api/session', 'POST', { name: 'Sarah' }],
