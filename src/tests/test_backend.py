@@ -528,7 +528,7 @@ def test_chat_continues_beyond_five_prompt_target(db):
         assert data6["promptCount"] == 6
         resp7 = test_client.post(
             "/api/chat",
-            json={"conversationId": conv_id, "message": "Prompt 7"},
+            json={"conversationId": conv_id, "message": "Sarah paid $30 for pizza, split equally among everyone"},
         )
         assert resp7.status_code == 200
         assert resp7.json()["type"] == "preview"
