@@ -1,3 +1,4 @@
+import './ExpenseDetailsModal.css';
 
 import { useState } from 'react';
 import { fetchDeletedExpenses, restoreExpense } from '../api';
@@ -313,6 +314,7 @@ export default function GroupView({
 
 function DeletedExpenses({ groupId, currentUser, onChanged }) {
   const [open, setOpen] = useState(false);
+  const [confirmItem, setConfirmItem] = useState(null);
   const [items, setItems] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -324,12 +326,13 @@ function DeletedExpenses({ groupId, currentUser, onChanged }) {
     finally { setBusy(false); }
   }
   async function restore(item) {
-    if (!window.confirm('Restore this expense and recalculate balances?')) return;
+    if (busy) return;
     setBusy(true);
     setError('');
     try {
       await restoreExpense(groupId, item.id);
       setItems(previous => previous.filter(e => e.id !== item.id));
+      setConfirmItem(null);
       await onChanged();
     } catch (err) { setError(err.message); }
     finally { setBusy(false); }
@@ -346,8 +349,20 @@ function DeletedExpenses({ groupId, currentUser, onChanged }) {
         {items.map(item => <div key={item.id} style={{ padding: '10px 0' }}>
           <strong>{item.description} — {formatCents(item.totalCents)}</strong>
           <p>Deleted by {item.deleted_by} · {item.deleted_at} UTC</p>
-          {item.createdBy === currentUser && <button type="button" className="teal" disabled={busy} onClick={() => restore(item)}>Restore</button>}
+          {item.createdBy === currentUser && <button type="button" className="teal" disabled={busy} onClick={() => { setError(''); setConfirmItem(item); }}>Restore</button>}
         </div>)}
+      </div>}
+      {confirmItem && <div className="modalback open expense-detail-overlay" onMouseDown={e => { if (e.target === e.currentTarget && !busy) setConfirmItem(null); }}>
+        <div className="modal expense-detail-modal" role="dialog" aria-modal="true" aria-label="Restore expense" onKeyDown={e => { if (e.key === 'Escape' && !busy) setConfirmItem(null); }}>
+          <div className="modalhead"><span>Restore expense</span><button className="close" type="button" aria-label="Close" disabled={busy} onClick={() => setConfirmItem(null)}>×</button></div>
+          <div className="modalbody expense-detail-body">
+            <h3 className="expense-detail-title">Restore this expense?</h3>
+            <div className="expense-detail-total"><span>{confirmItem.description}</span><strong>{formatCents(confirmItem.totalCents)}</strong></div>
+            <p style={{lineHeight:1.6, margin:'16px 0'}}>This expense will return to the active group expenses and everyone's balances will be recalculated. Recorded settlements will remain unchanged.</p>
+            {error && <p role="alert" className="expense-error">{error}</p>}
+            <div className="manualbuttons expense-popup-actions"><button type="button" className="secondary" autoFocus disabled={busy} onClick={() => setConfirmItem(null)}>Cancel</button><button type="button" className="primary" disabled={busy} onClick={() => restore(confirmItem)}>{busy ? 'Restoring...' : 'Restore expense'}</button></div>
+          </div>
+        </div>
       </div>}
     </section>
   );
