@@ -2,9 +2,15 @@
 
 **CS 4501: Software Engineering Final Project**
 
+## Try SplitSpeak
+
+**[Launch the live app — https://cs4501-splitspeak.onrender.com/](https://cs4501-splitspeak.onrender.com/)**
+
+No local installation is required. Select a demo profile, choose a group, and add an expense using the AI assistant or manual entry. This is a course-project demo with name-based sign-in; use fictional expenses rather than sensitive financial information. Payments are recorded for tracking only; the app does not transfer money.
+
 ## Project Overview
 
-Splitwise AI is a shared-expense tracking application inspired by Splitwise, with an AI-powered conversational assistant.
+SplitSpeak is a shared-expense tracking application inspired by Splitwise, with an AI-powered conversational assistant.
 
 The application aims to help users record shared expenses, track group balances, and split complex bills through natural-language instructions instead of manually calculating each person's share.
 
@@ -27,42 +33,37 @@ If information is missing or unclear, the assistant asks follow-up questions rat
 | Frontend | React, JavaScript, Vite |
 | Backend | Python, FastAPI |
 | Database | SQLite |
-| AI Integration | Anthropic Claude API |
+| AI Integration | Claude, Gemini, Groq; demo and test-only fake providers |
 | Data Validation | Pydantic |
-| Unit and Integration Testing | pytest |
+| Unit and Integration Testing | pytest, Vitest, React Testing Library |
+| End-to-End Testing | Playwright |
+| Deployment | Docker, Render |
 | Property-Based Testing | Hypothesis |
 | Version Control | Git and GitHub |
 | Continuous Integration | GitHub Actions |
 
-The intended architecture uses a React frontend communicating with a Python FastAPI backend through REST endpoints.
+The architecture uses a React frontend communicating with a Python FastAPI backend through REST endpoints.
 
 ---
 
 ## Development Status
 
-The project is currently in **Alpha Development**.
+SplitSpeak is a deployed, functional course-project application. The following features are implemented on `main`:
 
-### Implemented and Tested
+- **Conversational expense entry:** multi-turn AI chat, quick examples, clarifying questions, corrections, and itemized previews with user confirmation.
+- **Nonblocking prompt target:** five prompts remains the benchmark success criterion, not a hard conversation limit. Users can continue beyond five; the counter keeps increasing.
+- **Manual entry:** equal-split form using the same deterministic calculation and validation engine; manual fallback remains available when the AI cannot resolve an expense.
+- **Expense calculation:** integer-cent equal, selected-member, itemized, quantity-based, weighted/per-night, multi-payer, refund, and pooled tax/tip splits.
+- **Expense management:** view saved itemized details and who owes whom, edit existing expenses, and soft-delete or restore expenses as their creator, including an Undo option.
+- **Group management:** create groups, add members, owner-controlled removal and deletion, leave groups, and automatic ownership transfer when an owner leaves. Outstanding balances must be settled before applicable removal, departure, or group deletion actions.
+- **Settle up:** record full or partial repayments, view payment history, and send in-app reminders with unread notifications. No actual money is transferred.
+- **Group dashboard:** month-grouped expenses, simplified debts, group balance summaries, friend lists, and signed name-based demo sessions.
+- **Validation and security:** grounding checks against user messages, protected endpoints, rate limits, input sanitization, CORS restrictions, security headers, and log redaction.
+- **Testing and evaluation:** backend and frontend unit/integration tests, Playwright end-to-end tests, and a benchmark runner for B1–B5.
 
-- React frontend: name-picker sign-in, group page with summary bar, month-grouped expense list, and balances panel
-- AI assistant tab with prompt counter, itemized preview (shares, amounts paid, who pays whom), and confirm
-- Manual-entry form backed by the same allocation engine and validator as the AI path
-- Switch-to-manual escape hatch when the AI cannot resolve an expense
-- FastAPI backend with SQLite, signed name-based sessions, and protected endpoints
-- Integer-cents allocation: equal, itemized, quantities, weighted splits (nights, "twice as much"), per-item payers, refunds, and pooled tax/tip
-- Net-position settlement ("simplified debts") for group balances and previews
-- Claude structured-output client (`output_config.format`), with user text delimited as data
-- Rate limiting, input sanitizing, CORS restriction, security headers, and secret redaction in logs
-- Benchmark runner and report for scenarios B1–B5 (`python -m benchmark`)
-- Playwright end-to-end smoke tests (run headless in CI)
+Deleted expenses and archived groups preserve historical records. Balance-changing operations are validated to prevent recreating outstanding debts for former members.
 
-### In Progress / Planned
-
-- Alpha test session with 3 testers × 5 benchmark scenarios ([docs/alpha-results.md](docs/alpha-results.md))
-- Live-LLM benchmark runs (Run 1/2/3) and report
-- Settle up and conversational corrections UI (optional issues #38–#40)
-
-**Note:** Passing automated tests verifies the tested implementation. It does not yet establish the accuracy of the complete application with real users or live AI responses.
+**Note:** Passing automated tests establishes the tested behavior, not guaranteed accuracy of live AI responses. See [Alpha Results](docs/alpha-results.md) for the recorded benchmark evidence and limitations.
 
 ---
 
@@ -120,75 +121,53 @@ Navigate to **[http://localhost:5173](http://localhost:5173)**:
 
 1. **Sign in:** Pick a user (e.g. **Sarah**, **Kayla**, or **Rui**) and click **Continue as...**.
 2. **Dashboard:** View group balances, active group details, and friend lists.
-3. **Add an Expense:** Click **+ Add an expense** and either click quick examples (*Try restaurant split*, *Try groceries*) or describe your expense in natural language.
+3. **Add an Expense:** Click **+ Add an expense** and either click quick examples (*Try restaurant split*, *Try Cabin Chaos*) or describe your expense in natural language.
 4. **Confirm:** Review the itemized breakdown and confirm the expense to update balances live.
+5. **Manage expenses:** Open a saved expense to inspect or edit it. Its creator can delete it, undo the deletion, or restore it from Deleted expenses.
+6. **Manage groups:** Use Group settings to remove members, leave, or delete a group when permitted; use Add member to expand the roster.
+7. **Settle up:** Record a repayment or send a reminder, and review Payments in the sidebar.
 
 ---
 
 ## Project Structure
 
-The current development structure is:
+Selected source files and directories (not an exhaustive listing):
 
 ```text
-CS4501_Splitwise/
-│
-├── .github/
-│   ├── workflows/
-│   │   └── ci.yml
-│   └── pull_request_template.md
-│
-├── docs/
-│   ├── AlphaTesting.md
-│   ├── UserStories.md
-│   ├── alpha-validation-decision.md
-│   ├── alpha-results.md
-│   ├── alpha-submission.md
-│   ├── api.md
-│   └── benchmarks.md
-│
+CS4501_SplitSpeak/
+├── .github/workflows/ci.yml
+├── docs/                     # API, benchmarks, alpha and red-team documentation
 ├── src/
-│   ├── benchmark_local.db
 │   ├── backend/
-│   │   ├── __init__.py
-│   │   ├── main.py
-│   │   ├── schemas.py
-│   │   ├── allocation.py
+│   │   ├── main.py           # FastAPI application and chat
+│   │   ├── config.py         # Model, prompt and limits
+│   │   ├── schemas.py        # Pydantic data models
+│   │   ├── llm.py            # LLM providers
+│   │   ├── pipeline.py       # Conversational processing
+│   │   ├── grounding.py      # Checks against user-provided information
+│   │   ├── allocation.py     # Deterministic expense calculations
 │   │   ├── validator.py
-│   │   ├── grounding.py     # checks the LLM's reading against the user's text
 │   │   ├── database.py
 │   │   ├── repository.py
-│   │   ├── config.py        # model, prompt, limits
-│   │   ├── llm.py
-│   │   ├── pipeline.py
-│   │   ├── settlement.py    # net settlement
-│   │   ├── manual.py        # manual-entry builder
-│   │   ├── security.py      # rate limit, sanitizing, headers
-│   │   └── fixtures/        # test-only LLM fixtures
-│   │
-│   ├── benchmark/           # python -m benchmark
-│   │   ├── scenarios/       # official, legacy, informational
-│   │   └── results/
-│   │
+│   │   ├── expense_split.py  # Saved expense operations
+│   │   ├── group_management.py
+│   │   ├── manual.py
+│   │   ├── settlement.py     # Simplified debt calculations
+│   │   ├── settle_up.py      # Repayments and reminders
+│   │   ├── security.py
+│   │   └── fixtures/         # Test-only LLM fixtures
+│   ├── benchmark/           # Runner, scenarios, comparator and reports
 │   ├── frontend/
+│   │   ├── app/              # React UI, API helpers and unit tests
+│   │   │   ├── App.jsx
+│   │   │   ├── api.js
+│   │   │   └── components/
+│   │   ├── e2e/              # Playwright tests
 │   │   ├── package.json
-│   │   ├── playwright.config.js
-│   │   ├── e2e/
-│   │   └── src/
-│   │
-│   ├── demo/
-│   │   └── splitwise_ai_demo.html
-│   │
-│   └── tests/
-│       ├── test_setup.py
-│       ├── test_expense.py
-│       ├── test_validator.py
-│       ├── test_grounding.py
-│       ├── test_backend.py
-│       └── test_llm.py
-│
-├── ideas/
-├── AGENTS.md
-├── README-startupSelected.md
+│   │   └── playwright.config.js
+│   ├── demo/                 # Original HTML prototype
+│   └── tests/                # Backend and benchmark tests
+├── Dockerfile
 ├── README.md
 ├── SETUP.md
 ├── requirements.txt
@@ -227,6 +206,7 @@ The Python allocation engine calculates each person's share.
 
 Supported calculation scenarios include:
 
+- Weighted and per-night splits, multiple payers, and refunds
 - Equal splitting
 - Splitting among selected participants
 - Itemized expenses with different participants
@@ -249,7 +229,7 @@ Examples include:
 - "Did you mean Rui?"
 - "Should the tip be split equally or proportionally?"
 
-The conversation pipeline retains previous messages so users do not need to restate their entire expense.
+The conversation pipeline retains previous messages so users do not need to restate their entire expense. Users may continue beyond five prompts without a prompt-limit warning; the counter tracks the actual number of user prompts. The existing rate limiter and genuine unresolved-response handling still apply.
 
 ### 4. Expense Validation
 
@@ -291,7 +271,7 @@ The intended user workflow is:
 5. The user reviews and confirms the breakdown.
 6. The confirmed expense is saved.
 
-The frontend implementation of this workflow is part of ongoing Alpha development.
+This workflow is implemented in the frontend. Users can also correct a preview in chat before confirming it.
 
 ### 6. Groups and Expense History
 
@@ -313,7 +293,17 @@ The Alpha prototype includes two sample groups.
 
 These predefined groups allow the development team to test expense allocation and group management consistently.
 
-### 7. Name-Based Demo Sessions
+### 7. Expense and Group Management
+
+Saved expenses can be opened to inspect itemized costs, individual shares, payments, and settlement transfers. Edits update the existing record and balances. Expense creators can soft-delete and restore expenses; deletion removes an expense from active balances without erasing its history or recorded settlements.
+
+Users can create groups and add members. Group owners can remove other members or archive a group, subject to balance safeguards. Members may leave when their balance is settled; if the owner leaves, ownership transfers to a remaining member. Changes that would recreate a debt for a former member are rejected.
+
+### 8. Settlements and Reminders
+
+Users can record partial or full repayments they receive and inspect payment history. Recorded settlements update outstanding balances without modifying original expense records. In-app reminders notify members of outstanding amounts; no money is transferred and no email or SMS is sent.
+
+### 9. Name-Based Demo Sessions
 
 For the Alpha prototype, users can select their name from a predefined group-member roster.
 
@@ -338,7 +328,7 @@ Our core hypothesis is:
 | Total attempts | 15 (3 testers × 5 scenarios) |
 | Required successful attempts | 14 |
 | Accuracy target | At least 90% |
-| Prompt limit | 5 user prompts |
+| Benchmark prompt target | At most 5 user prompts (not an application limit) |
 
 An attempt passes only when every person's cost share, every person's amount paid, and every settlement transfer match the answer key to the cent, within five user prompts.
 
@@ -354,9 +344,7 @@ The prompts and answer keys are in [docs/benchmarks.md](docs/benchmarks.md). Tes
 
 The original six user-story scenarios (US-01…US-06) are kept as informational benchmark cases.
 
-The Alpha testing plan uses internal team members to evaluate initial functionality.
-
-External user validation may be performed in a later development stage, subject to course requirements and professor guidance.
+The recorded November 2 alpha benchmark achieved **14/15 successful attempts (93.3%)**, meeting the 90% target on the frozen Groq configuration. All attempts were conducted by one tester rather than the planned three, and clarifying-question behavior was inconsistent. This is preliminary evidence, not a guarantee of performance on the current deployment. See [the recorded results](docs/alpha-results.md) for methodology, exclusions, and limitations.
 
 See [AlphaTesting.md](docs/AlphaTesting.md) and [UserStories.md](docs/UserStories.md) for more details.
 
@@ -391,6 +379,10 @@ python3 -m pytest src/tests/ -v --tb=short
 # Frontend unit tests
 npm --prefix src/frontend test
 
+# Coverage (install pytest-cov first if needed)
+PYTHONPATH=src python3 -m pytest src/tests --cov=src/backend --cov-report=term-missing
+npm --prefix src/frontend run test -- --coverage
+
 # End-to-end smoke tests (first run: npx playwright install chromium)
 npm --prefix src/frontend run test:e2e
 ```
@@ -424,6 +416,11 @@ Results are written to `src/benchmark/results/<timestamp>.json`. Add `--include-
 | `test_grounding.py` | Payer, amount, and tax/tip checks against the user's own text |
 | `test_backend.py` | Database, persistence, groups, sessions, and API endpoints |
 | `test_manual_entry.py` | Manual-entry endpoint |
+| `test_edit_expense.py`, `test_expense_soft_delete.py` | Saved expense details, edits, deletion and restoration |
+| `test_group_management.py`, `test_group_removal.py`, `test_delete_management_coverage.py` | Group operations, authorization and balance safeguards |
+| `test_settle_up.py` | Repayments and reminders |
+| `src/frontend/app/**/*.test.jsx` and `*.test.js` | React behavior and API helpers |
+| `src/frontend/e2e/` | Browser smoke, editing and settlement flows |
 | `test_security.py` | Rate limiting, prompt-injection hardening, CORS, headers, redaction |
 | `test_first_person.py` | "I" / "me" resolution for every signed-in user |
 | `test_us06_messy.py` | Messy language and typo handling |
@@ -431,11 +428,18 @@ Results are written to `src/benchmark/results/<timestamp>.json`. Add `--include-
 | `test_benchmark_runner.py` | Benchmark comparator, runner flow, answer-key sanity, verbatim prompts |
 | `test_benchmark_report.py` | Benchmark report rendering (snapshot) |
 
-### Latest Local Test Results
+### Latest Verified CI Results
 
-As of November 2, 2026: **301 backend tests** and **91 frontend tests** passed locally. The Playwright specs run in CI.
+As of December 2, 2026, the [main-branch CI run](https://github.com/wangrui04/CS4501_SplitSpeak/actions/runs/46926404374) passed all three suites after the deletion-management and prompt-target PRs were merged:
 
-These results come from automated tests with a mocked LLM. Live Claude accuracy is measured separately by the benchmark and the alpha test session.
+| Suite | Passed |
+|---|---:|
+| Backend pytest | 723 |
+| Frontend Vitest | 260 |
+| Playwright E2E | 8 |
+| **Total** | **991** |
+
+Automated tests use controlled LLM responses. Live model accuracy is evaluated separately. Coverage can be reproduced using the commands above; CI pass counts alone do not establish coverage percentages.
 
 ---
 
@@ -445,19 +449,22 @@ The AI assistant is responsible for interpreting natural-language expense descri
 
 It is not responsible for performing the final financial calculations.
 
-The intended processing pipeline is:
+The processing pipeline is:
 
 ```text
 User enters expense description
              |
              v
-    Anthropic Claude API
+    Configured LLM provider
              |
              v
  Structured expense information
              |
              v
     Pydantic validation
+             |
+             v
+   Grounding / clarification
              |
              v
   Python allocation engine
@@ -477,7 +484,7 @@ User enters expense description
 
 The automated tests use a fake LLM implementation to validate the pipeline without requiring live API calls.
 
-The actual performance of Claude on the six Alpha scenarios must be evaluated separately.
+Live-provider accuracy on the five official benchmark scenarios is evaluated separately.
 
 ---
 
@@ -546,12 +553,12 @@ For setup and environment configuration, refer to [SETUP.md](SETUP.md).
 
 ## Future Development
 
-Planned work includes:
+Potential future work includes:
 
-- Running the alpha test session and recording results
-- Settle up and conversational-correction UI
-- External user testing in a later stage
-- Voice input, after the text workflow is reliable
+- Repeat live-model benchmarks with multiple independent testers and a documented configuration.
+- Expand external user testing and compare usability with conventional expense trackers.
+- Introduce production-grade authentication before handling real personal financial data.
+- Explore additional input methods such as voice or receipt capture.
 
 ---
 
@@ -565,6 +572,8 @@ Planned work includes:
 - [Alpha Results](docs/alpha-results.md)
 - [Alpha Submission Checklist and Activities Draft](docs/alpha-submission.md)
 - [API Reference](docs/api.md)
+- [Red-team response](docs/red_teaming_response.md)
+- [Alpha session notes](docs/alpha-session-notes.md)
 
 Additional planning and development tasks are tracked through GitHub issues.
 
@@ -573,5 +582,5 @@ Additional planning and development tasks are tracked through GitHub issues.
 ## Course Information
 
 **Course:** CS 4501 — Software Engineering  
-**Project:** Splitwise AI — Conversational Expense Assistant  
-**Development Stage:** Alpha Development
+**Project:** SplitSpeak — Conversational Expense Assistant  
+**Development Stage:** Deployed course-project application
